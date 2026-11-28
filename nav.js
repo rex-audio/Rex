@@ -7,6 +7,7 @@
     ["colours.html", "Colours"],
     ["loops.html", "Loops"],
     ["studio.html", "DAW"],
+    ["plugins.html", "Browser"],
     ["shapes.html#support", "Support"]
   ];
   // pages that belong under another menu item
@@ -22,6 +23,8 @@
     "chordseq.html": "music-theory-tools.html",
     "tunings.html": "music-theory-tools.html"
   };
+  // inside the plugin browser (plugins.html) the page shows on its own, without the site menu and footer
+  if (window.name === "rex-embed") { var st = document.createElement("style"); st.textContent = ".top, footer { display: none !important; }"; document.head.appendChild(st); }
   var nav = document.querySelector('.top nav[aria-label="Main"]');
   if (!nav) return;
   var here = (location.pathname.split("/").pop() || "index.html");

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Every Rex Audio instrument and tool in one place: pick one from the list and play it without leaving the page.">
+<title>Plugin browser | Rex Audio</title>
+<style>
+:root { --bg:#070b0f; --win:#0d141b; --side:#0a1017; --line:#1f2e3b; --text:#dbe9f5; --muted:#7a90a3; --acc:#6fd3ff; --sans:Arial,Helvetica,sans-serif; color-scheme:dark; }
+* { box-sizing:border-box; }
+html, body { height:100%; margin:0; }
+body { background:var(--bg); color:var(--text); font:15px/1.4 var(--sans); display:flex; flex-direction:column; }
+a { color:inherit; }
+:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.bar { flex:none; display:flex; align-items:center; gap:14px; padding:10px 16px; background:var(--win); border-bottom:1px solid var(--line); }
+.bar .dot { width:10px; height:10px; border-radius:50%; background:var(--acc); box-shadow:0 0 8px var(--acc); flex:none; }
+.bar h1 { margin:0; font:700 15px var(--sans); letter-spacing:.02em; white-space:nowrap; }
+.bar h1 span { font-weight:400; color:var(--muted); margin-left:8px; }
+.bar .brand { margin-left:auto; text-decoration:none; font:300 20px var(--sans); letter-spacing:-.02em; } .bar .brand b { color:var(--acc); font-weight:700; }
+.bar .site { font-size:12px; color:var(--muted); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:4px 12px; } .bar .site:hover { color:var(--text); border-color:var(--muted); }
+.main { flex:1; min-height:0; display:flex; }
+.side { flex:none; width:300px; display:flex; flex-direction:column; background:var(--side); border-right:1px solid var(--line); min-height:0; }
+.search { flex:none; padding:12px; }
+.search input { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 12px; font:14px var(--sans); }
+.search input::placeholder { color:var(--muted); }
+#list { flex:1; overflow:auto; padding:0 8px 16px; }
+#list h2 { margin:14px 8px 6px; font:700 11px var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+#list button { display:block; width:100%; text-align:left; background:transparent; color:var(--text); border:1px solid transparent; border-radius:8px; padding:8px 10px; margin:1px 0; cursor:pointer; font:inherit; }
+#list button b { display:block; font-weight:700; font-size:14px; }
+#list button small { display:block; margin-top:1px; font-size:12px; line-height:1.35; color:var(--muted); }
+#list button:hover { background:#101a23; }
+#list button[aria-current="true"] { background:#12202c; border-color:var(--acc); }
+#list button[aria-current="true"] b { color:var(--acc); }
+#none { display:none; padding:16px; color:var(--muted); font-size:13px; }
+.stage { flex:1; min-width:0; display:flex; flex-direction:column; }
+.tool { flex:none; display:flex; align-items:center; gap:10px; padding:8px 14px; border-bottom:1px solid var(--line); background:var(--win); }
+.tool .name { font:700 14px var(--sans); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tool .sp { flex:1; }
+.tool button, .tool a { font:700 11px var(--sans); letter-spacing:.06em; text-transform:uppercase; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--muted); cursor:pointer; text-decoration:none; white-space:nowrap; }
+.tool button:hover, .tool a:hover { color:var(--text); border-color:var(--muted); }
+.frame { position:relative; flex:1; min-height:0; background:#e4e7e9; }
+.frame iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#e4e7e9; }
+.menu { display:none; }
+@media (max-width:760px) {
+  .side { position:fixed; z-index:5; inset:49px 0 0 0; width:auto; display:none; border-right:0; }
+  body.open .side { display:flex; }
+  .menu { display:inline-block; }
+  .bar h1 span, .bar .site, .tool .name, #reload { display:none; }
+  .tool { gap:8px; } .tool .sp { display:block; }
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <span class="dot"></span>
+  <h1>Plugin browser<span>Every instrument in one window</span></h1>
+  <button class="menu tool-btn" id="menu" type="button" style="font:700 11px Arial;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted)">All plugins</button>
+  <a class="site" href="index.html">Rex Audio site</a>
+  <a class="brand" href="index.html" aria-label="Rex Audio">rex<b>audio</b></a>
+</div>
+<div class="main">
+  <nav class="side" aria-label="Plugins">
+    <div class="search"><input id="q" type="search" placeholder="Search plugins" aria-label="Search plugins" autocomplete="off"></div>
+    <div id="list"></div>
+    <div id="none">Nothing matches that search.</div>
+  </nav>
+  <section class="stage">
+    <div class="tool">
+      <button id="prev" type="button" aria-label="Previous plugin">&lsaquo; Prev</button>
+      <button id="next" type="button" aria-label="Next plugin">Next &rsaquo;</button>
+      <span class="name" id="name"></span><span class="sp"></span>
+      <button id="reload" type="button">Reload</button>
+      <a id="open" href="#" target="_blank" rel="noopener">Open on its own page</a>
+    </div>
+    <div class="frame"><iframe id="fr" name="rex-embed" title="Plugin" allow="autoplay; midi; fullscreen"></iframe></div>
+  </section>
+</div>
+<script>
+(function () {
+  // the one list of plugins: group, page, name, one line about it
+  var G = [
+    ["Harmonic instruments", [
+      ["harmonic-tuner-pads.html", "Harmonic tuner, chord pads", "Drum-style chord pads for every key's overtones and undertones, with a sequencer."],
+      ["harmonic-circle.html", "Harmonic Circle of Fifths", "Chords from the overtones of each fifth on the circle, with a sequencer and keyboard."],
+      ["harmonic-grid.html", "Harmonic Grid", "Undertones and harmonics laid out in a grid on the circle of fifths."],
+      ["harmonic-keyboard-tuner.html", "Harmonic Keyboard Tuner", "A column of harmonics for each of the 12 keys of the keyboard."],
+      ["chordseq.html", "ChordSeq", "Sequence chords, key changes, tunings, voicings and arpeggios."],
+      ["tunings.html", "Tunings", "Browse and play tuning presets, or make your own, on a virtual MIDI keyboard."],
+      ["harmonics.html", "Harmonics", "Hear the harmonic series."]
+    ]],
+    ["Microtonal", [
+      ["microtonal-tuner.html", "Microtonal tuner", "Slide each key to make your own microtonal tunings and scales."],
+      ["microtonal-tuner-keyboard.html", "Microtonal tuner, keyboard row", "The slider-key tuner laid out as a keyboard row."],
+      ["harmonic-tuner-microtonal-layout.html", "Harmonic tuner, microtonal layout", "Wooden knobs in the microtonal tuner's layout."],
+      ["harmonic-tuner-wood.html", "Harmonic tuner, wood", "A wooden column of knobs for every key's overtones and undertones."]
+    ]],
+    ["Rhythm and arranging", [
+      ["drums.html", "Drums", "A drum machine and break player."],
+      ["loops.html", "Loops", "Layer loops of drums, pads, chords, leads, arps and bass."],
+      ["timeline.html", "Timeline", "Arrange loops and drum grooves on a playable timeline."],
+      ["colours.html", "Colours", "Pad sounds and the colour that goes with each one."],
+      ["daw.html", "DAW", "A piano roll for bass, arps, chords and leads over a drum loop."]
+    ]]
+  ];
+  var flat = [], list = document.getElementById("list"), fr = document.getElementById("fr"), cur = -1, KEY = "rex-plugin-browser-last";
+  G.forEach(function (g) { var h = document.createElement("h2"); h.textContent = g[0]; h.dataset.g = "1"; list.appendChild(h);
+    g[1].forEach(function (p) { var i = flat.length, b = document.createElement("button"); b.type = "button"; b.dataset.i = i; b.innerHTML = "<b></b><small></small>"; b.firstChild.textContent = p[1]; b.lastChild.textContent = p[2]; b.onclick = function () { show(i, true); }; list.appendChild(b); flat.push({ page: p[0], name: p[1], desc: p[2], el: b, head: h }); }); });
+  var slug = function (p) { return p.replace(/\.html$/, ""); };
+  function show(i, close) {
+    if (i < 0 || i >= flat.length) return; cur = i; var p = flat[i];
+    flat.forEach(function (f, j) { f.el.setAttribute("aria-current", String(j === i)); });
+    fr.src = p.page; document.getElementById("name").textContent = p.name; document.getElementById("open").href = p.page; document.title = p.name + " | Plugin browser | Rex Audio";
+    try { history.replaceState(null, "", "#" + slug(p.page)); localStorage.setItem(KEY, p.page); } catch (e) {}
+    if (close) document.body.classList.remove("open"); p.el.scrollIntoView({ block: "nearest" });
+  }
+  document.getElementById("prev").onclick = function () { show((cur + flat.length - 1) % flat.length); };
+  document.getElementById("next").onclick = function () { show((cur + 1) % flat.length); };
+  document.getElementById("reload").onclick = function () { fr.src = flat[cur].page; };
+  document.getElementById("menu").onclick = function () { document.body.classList.toggle("open"); };
+  document.getElementById("q").addEventListener("input", function () {
+    var q = this.value.trim().toLowerCase(), any = false, seen = {};
+    flat.forEach(function (f, i) { var ok = !q || (f.name + " " + f.desc).toLowerCase().indexOf(q) > -1; f.el.style.display = ok ? "" : "none"; if (ok) { any = true; seen[f.head.textContent] = 1; } });
+    list.querySelectorAll("h2").forEach(function (h) { h.style.display = seen[h.textContent] ? "" : "none"; });
+    document.getElementById("none").style.display = any ? "none" : "block";
+  });
+  document.addEventListener("keydown", function (e) { if (e.target.tagName === "INPUT" || e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === "ArrowDown" && e.shiftKey) { e.preventDefault(); show((cur + 1) % flat.length); } else if (e.key === "ArrowUp" && e.shiftKey) { e.preventDefault(); show((cur + flat.length - 1) % flat.length); } });
+  // open the one in the address (#harmonic-circle), else the last one used, else the first
+  var want = decodeURIComponent((location.hash || "").slice(1)), start = 0;
+  try { want = want || (localStorage.getItem(KEY) || "").replace(/\.html$/, ""); } catch (e) {}
+  flat.forEach(function (f, i) { if (slug(f.page) === want) start = i; });
+  show(start);
+})();
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
