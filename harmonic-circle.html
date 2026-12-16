@@ -761,7 +761,9 @@ const PRESETS = [
   { n: "Harmonics 4:5:6:7 · C F G C", lane: [ks(sp("C"), 1, [4, 5, 6, 7]), ks(sp("F"), 1, [4, 5, 6, 7]), ks(sp("G"), 1, [4, 5, 6, 7]), ks(sp("C"), 1, [4, 5, 6, 7])] },
   CFG.kind === "circle"
     ? { n: "Relative minors 4:5:6 · Am Em Bm Am", lane: ["C", "G", "D", "C"].map(r => ks(12 + sp(r), 1, [4, 5, 6])) }
-    : { n: "Undertone fundamentals · F C G F", lane: [ks(0, 3, [3, 5, 8]), ks(sp("G"), 3, [3, 5, 8]), ks(sp("D"), 3, [3, 5, 8]), ks(0, 3, [3, 5, 8])] }
+    : { n: "Undertone fundamentals · F C G F", lane: [ks(0, 3, [3, 5, 8]), ks(sp("G"), 3, [3, 5, 8]), ks(sp("D"), 3, [3, 5, 8]), ks(0, 3, [3, 5, 8])] },
+  { n: "Gm11 \u00b7 4 1 5 1", prog: [5, 0, 7, 0], lane: [0, 1, 2, 3].map(() => [key(sp("C"), 1), key(sp("F"), 2), key(sp("G"), 2), key(sp("B\u266d"), 4), key(sp("D"), 4)]) },
+  { n: "Gm11 \u00b7 4 \u266d7 1 1", prog: [5, 10, 0, 0], lane: [0, 1, 2, 3].map(() => [key(sp("C"), 1), key(sp("F"), 2), key(sp("G"), 2), key(sp("B\u266d"), 4), key(sp("D"), 4)]) }
 ];
 function loadPreset(i) {
   curPre = (i + PRESETS.length) % PRESETS.length; const p = PRESETS[curPre];

@@ -190,7 +190,8 @@ const EX = [
   ["Harmonics 4:5:6:7 of C", [[0, 4], [0, 5], [0, 6], [0, 7]]],
   ["C major: C E G", [[0, 1], [4, 1], [7, 1]]],
   ["F from ÷3 of C", [[0, -3], [0, 3], [0, 5], [0, 8]]],
-  ["Two fundamentals: C and G", [[0, -2], [0, 3], [0, 5], [7, -3], [7, 4], [7, 5], [7, 6]]]
+  ["Two fundamentals: C and G", [[0, -2], [0, 3], [0, 5], [7, -3], [7, 4], [7, 5], [7, 6]]],
+  ["G: E \u00d75, C, C \u00f73, G \u00f74 (with C, D, E)", [[0, 3], [0, 1], [2, 4], [2, -4], [4, 2], [4, 1], [4, -3], [7, 5], [7, 1], [7, -3], [7, -4]]]
 ];
 function loadPre(i) {
   S.pre = (i + EX.length) % EX.length; const b0 = snap(); S.sel = blank(); EX[S.pre][1].forEach(([c, k]) => S.sel[c].push(k)); S.sel.forEach(a => a.sort((x, y) => y - x));

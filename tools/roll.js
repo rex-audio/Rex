@@ -1,5 +1,5 @@
 
-var COL={"chordseq.html":"#5aa9ff","harmonic-grid.html":"#4ad07a","harmonic-tuner-pads.html":"#f0a050","rex-keys-progression.html":"#c58cff"},NOTES={},NAME={"chordseq.html":"ChordSeq","harmonic-grid.html":"Harmonic Grid","harmonic-tuner-pads.html":"Chord Pads","rex-keys-progression.html":"Rex Keys"};
+var COL={"chordseq.html":"#5aa9ff","harmonic-grid.html":"#4ad07a","harmonic-tuner-pads.html":"#f0a050","harmonic-circle.html":"#38d6d0","harmonic-tuner-wood.html":"#e8d04a","rex-keys-progression.html":"#c58cff"},NOTES={},NAME={"chordseq.html":"ChordSeq","harmonic-grid.html":"Harmonic Grid","harmonic-tuner-pads.html":"Chord Pads","harmonic-circle.html":"Harmonic Circle","harmonic-tuner-wood.html":"Wood Tuner","rex-keys-progression.html":"Rex Keys"};
 TOUR.forEach(function(x,i){x.idx=i;if(x.blocks)NOTES[i]=x.blocks;});
 addEventListener("message",function(e){var n=e.data&&e.data.rexNotes;if(n&&n.idx!=null){NOTES[n.idx]=n.bars;if(rpOpen)draw();}});
 function collect(done){var pend=TOUR.filter(function(x){return !NOTES[x.idx]});if(!pend.length)return done();

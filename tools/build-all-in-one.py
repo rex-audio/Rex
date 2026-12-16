@@ -33,6 +33,10 @@ TOUR = [
  dict(t="E Minor 5 \u266d3 \u266d6 \u266d3 Arp", s="16:04 ChordSeq", page="chordseq.html", name="E Minor 5 \u266d3 \u266d6 \u266d3 Arp", st=OWN),
  dict(t="G C D B \u00b7 1 5 2 2 (undertones)", s="12:00 Harmonic Grid", page="harmonic-grid.html", name="G C D B \u00b7 1 5 2 2", st=OWN),
  dict(t="Microtones C 21/20, E 19/15, D\u266d 16/15", s="21:22 Chord Pads", page="harmonic-tuner-pads.html", name="Microtones: C 21/20, E 19/15, D\u266d 16/15", st=OWN),
+ dict(t="Gm11 \u00b7 4 1 5 1 (circle)", s="02:15 / 02:31 Chord Seq Circle", page="harmonic-circle.html", name="Gm11 \u00b7 4 1 5 1", st=OWN),
+ dict(t="Gm11 \u00b7 4 \u266d7 1 1 (circle)", s="02:16 Chord Seq Circle", page="harmonic-circle.html", name="Gm11 \u00b7 4 \u266d7 1 1", st=OWN),
+ dict(t="Undertones \u00f72 \u00f75 of C, \u00f72 \u00f73 of G \u00b7 2 1 5 5", s="12:30 Harmonic Keyboard", page="harmonic-grid.html", name="Undertones \u00f72 \u00f75 of C, \u00f72 \u00f73 of G \u00b7 2 1 5 5", st=OWN),
+ dict(t="Wood tuner chord, G: E \u00d75 C C \u00f73 G \u00f74", s="18:12 Wood Tuner", page="harmonic-tuner-wood.html", name="G: E \u00d75, C, C \u00f73, G \u00f74 (with C, D, E)", st=OWN),
  dict(t="rex-keys-lite roll, 90 BPM", s="22:16 rex-keys-lite", page="rex-keys-progression.html", bpm=90, st=OWN,
       blocks=keys("E3,A3,C4,G4,B4","G3,B3,D4,A4,D5","F3,A3,C4,E4,C5","D3,F3,B3,F4,A4")),
  dict(t="rex-keys-lite roll, 115 BPM", s="01:46 rex-keys-lite", page="rex-keys-progression.html", bpm=115, st=OWN,
@@ -52,6 +56,8 @@ LINK = """<script>document.addEventListener("click",function(e){var a=e.target.c
 HOOKS = {
  "chordseq.html": 'if(seqOn)seqAudition();var i=SEQ_PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){loadPreset(i);if(d.play)seqAudition();}parent.postMessage({rexNotes:{idx:d.idx,bars:Array.from({length:SEQ_BARS},function(_,b){return heardAll({m:ROOT(),l:16,v:.8},seqState(b)).map(function(x){return x.m+(x.c||0)/100})})}},"*");',
  "harmonic-grid.html": 'var i=PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){if(playing)togglePlay();loadPreset(i);if(d.play)togglePlay();}parent.postMessage({rexNotes:{idx:d.idx,bars:lane.map(function(_,b){var c=heard(b);if(!c)return [];var ps=voiceTones(place(c,{oct:SET.oct+(octRow[b]||0)}),voiRow[b]||0);return events(ps).map(function(x){return x.m+(x.c||0)/100})})}},"*");',
+ "harmonic-circle.html": 'var i=PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){if(playing)togglePlay();loadPreset(i);if(d.play)togglePlay();}parent.postMessage({rexNotes:{idx:d.idx,bars:lane.map(function(_,b){var c=heard(b);if(!c)return [];var ps=voiceTones(place(c,{oct:SET.oct+(octRow[b]||0)}),voiRow[b]||0);return events(ps).map(function(x){return x.m+(x.c||0)/100})})}},"*");',
+ "harmonic-tuner-wood.html": 'var i=EX.findIndex(function(p){return p[0]===d.name});if(i>=0){loadPre(i);if(d.play)hear();}var nmz=["C","D\\u266d","D","E\\u266d","E","F","F\\u266f","G","A\\u266d","A","B\\u266d","B"];var ps=[];S.sel.forEach(function(ks,c){ks.forEach(function(k){ps.push(pitchOf(c,k))})});ps.sort(function(a,b){return a-b});parent.postMessage({rexNotes:{idx:d.idx,bars:[ps,ps,ps,ps]}},"*");',
  "harmonic-tuner-pads.html": 'var sl=document.getElementById("presetSel");for(var k=0;k<sl.options.length;k++){if(sl.options[k].textContent===d.name){sl.value=sl.options[k].value;sl.onchange({target:sl});if(d.play)hear();}}parent.postMessage({rexNotes:{idx:d.idx,bars:[chordMidis(true),chordMidis(true),chordMidis(true),chordMidis(true)]}},"*");',
 }
 pages = {}
