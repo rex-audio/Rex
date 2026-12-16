@@ -395,7 +395,8 @@ $("#bpm").addEventListener("change", e => {
 
 // ---------- tour hook: the all-in-one page can load a progression and play it ----------
 addEventListener("message", e => {
-  const d = e.data; if (!d || !d.rexTour || !d.blocks) return;
+  const d = e.data; if (d && d.rexTour && d.stop){ if (playing) stop(); return; }
+  if (!d || !d.rexTour || !d.blocks) return;
   if (playing) stop();
   blocks = d.blocks.map(p => p.slice().sort((a, b) => a - b)); bpm = d.bpm || bpm; $("#bpm").value = bpm;
   buildRoll(); if (d.play) play();

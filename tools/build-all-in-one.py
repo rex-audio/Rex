@@ -57,9 +57,10 @@ HOOKS = {
  "chordseq.html": 'if(seqOn)seqAudition();var i=SEQ_PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){loadPreset(i);if(d.play)seqAudition();}parent.postMessage({rexNotes:{idx:d.idx,bars:Array.from({length:SEQ_BARS},function(_,b){return heardAll({m:ROOT(),l:16,v:.8},seqState(b)).map(function(x){return x.m+(x.c||0)/100})})}},"*");',
  "harmonic-grid.html": 'var i=PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){if(playing)togglePlay();loadPreset(i);if(d.play)togglePlay();}parent.postMessage({rexNotes:{idx:d.idx,bars:lane.map(function(_,b){var c=heard(b);if(!c)return [];var ps=voiceTones(place(c,{oct:SET.oct+(octRow[b]||0)}),voiRow[b]||0);return events(ps).map(function(x){return x.m+(x.c||0)/100})})}},"*");',
  "harmonic-circle.html": 'var i=PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){if(playing)togglePlay();loadPreset(i);if(d.play)togglePlay();}parent.postMessage({rexNotes:{idx:d.idx,bars:lane.map(function(_,b){var c=heard(b);if(!c)return [];var ps=voiceTones(place(c,{oct:SET.oct+(octRow[b]||0)}),voiRow[b]||0);return events(ps).map(function(x){return x.m+(x.c||0)/100})})}},"*");',
- "harmonic-tuner-wood.html": 'var i=EX.findIndex(function(p){return p[0]===d.name});if(i>=0){loadPre(i);if(d.play)hear();}var nmz=["C","D\\u266d","D","E\\u266d","E","F","F\\u266f","G","A\\u266d","A","B\\u266d","B"];var ps=[];S.sel.forEach(function(ks,c){ks.forEach(function(k){ps.push(pitchOf(c,k))})});ps.sort(function(a,b){return a-b});parent.postMessage({rexNotes:{idx:d.idx,bars:[ps,ps,ps,ps]}},"*");',
- "harmonic-tuner-pads.html": 'var sl=document.getElementById("presetSel");for(var k=0;k<sl.options.length;k++){if(sl.options[k].textContent===d.name){sl.value=sl.options[k].value;sl.onchange({target:sl});if(d.play)hear();}}parent.postMessage({rexNotes:{idx:d.idx,bars:[chordMidis(true),chordMidis(true),chordMidis(true),chordMidis(true)]}},"*");',
+ "harmonic-tuner-wood.html": 'var i=EX.findIndex(function(p){return p[0]===d.name});if(i>=0){loadPre(i);if(d.play){clearInterval(window._rt);hear();window._rt=setInterval(hear,2600);}}var nmz=["C","D\\u266d","D","E\\u266d","E","F","F\\u266f","G","A\\u266d","A","B\\u266d","B"];var ps=[];S.sel.forEach(function(ks,c){ks.forEach(function(k){ps.push(pitchOf(c,k))})});ps.sort(function(a,b){return a-b});parent.postMessage({rexNotes:{idx:d.idx,bars:[ps,ps,ps,ps]}},"*");',
+ "harmonic-tuner-pads.html": 'var sl=document.getElementById("presetSel");for(var k=0;k<sl.options.length;k++){if(sl.options[k].textContent===d.name){sl.value=sl.options[k].value;sl.onchange({target:sl});if(d.play){clearInterval(window._rt);hear();window._rt=setInterval(hear,2600);}}}parent.postMessage({rexNotes:{idx:d.idx,bars:[chordMidis(true),chordMidis(true),chordMidis(true),chordMidis(true)]}},"*");',
 }
+STOPS = {"chordseq.html": "if(seqOn)seqAudition();", "harmonic-grid.html": "if(playing)togglePlay();", "harmonic-circle.html": "if(playing)togglePlay();", "harmonic-tuner-pads.html": "clearInterval(window._rt);", "harmonic-tuner-wood.html": "clearInterval(window._rt);"}
 pages = {}
 for f, name, desc in PAGES:
     h = open(f).read()
@@ -67,7 +68,7 @@ for f, name, desc in PAGES:
     h = h.replace("</head>", HIDE + "</head>", 1) if "</head>" in h else HIDE + h
     h = h.replace("</body>", LINK + "</body>", 1) if "</body>" in h else h + LINK
     if f in HOOKS:
-        hook = '<script>addEventListener("message",function(e){var d=e.data;if(!d||!d.rexTour||d.blocks)return;try{' + HOOKS[f] + '}catch(x){console.error(x)}});</script>'
+        hook = '<script>addEventListener("message",function(e){var d=e.data;if(!d||!d.rexTour||d.blocks)return;try{if(d.stop){' + STOPS.get(f, '') + 'return;}' + HOOKS[f] + '}catch(x){console.error(x)}});</script>'
         h = h.replace("</body>", hook + "</body>", 1)
     pages[f] = h
 data = json.dumps(pages).replace("</", "<\\/")
@@ -85,37 +86,50 @@ html,body{margin:0;height:100%;background:#0b1117;color:#dbe6ee;font-family:Aria
 #tp{position:fixed;top:46px;left:0;right:0;max-height:55%;overflow:auto;background:#0d141b;border-bottom:1px solid #1f2e3b;z-index:3;display:none;padding:6px 10px}
 #tp.open{display:block}#tp .tc{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
 #tp .it{padding:7px 9px;border-radius:8px;border:1px solid #1f2e3b;margin:4px 0;font-size:13px;cursor:pointer}#tp .it.on{border-color:#e0b84a;background:#18222b}#tp .it small{color:#7a90a3;display:block}
-#rp{position:fixed;top:46px;left:0;right:0;bottom:0;background:#0b1117;z-index:4;display:none;flex-direction:column}
+#rp{position:fixed;top:46px;left:0;right:0;bottom:62px;background:#0b1117;z-index:4;display:none;flex-direction:column}
 #rp.open{display:flex}#rh{padding:6px 10px;font-size:12px;color:#7a90a3;display:flex;gap:12px;flex-wrap:wrap;align-items:center}#rh i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
 #rw{flex:1;overflow:auto;position:relative}#rc{display:block}
-#f{position:fixed;top:46px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 46px);border:0;background:#0b1117}
+#tr{position:fixed;left:0;right:0;bottom:0;height:62px;background:#0d141b;border-top:1px solid #1f2e3b;z-index:6;display:flex;align-items:center;gap:10px;padding:0 10px;box-sizing:border-box}
+#tr button{background:#14202b;color:#dbe6ee;border:1px solid #2a3b4a;border-radius:50%;width:44px;height:44px;font-size:17px;flex:none}#tr #trp{width:52px;height:52px;background:#e4e9ec;color:#0b1117;font-size:20px}
+#trt{min-width:0;font-size:13px;line-height:1.25}#trt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#trt small{color:#7a90a3;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#f{position:fixed;top:46px;left:0;right:0;bottom:62px;width:100%;height:calc(100% - 108px);border:0;background:#0b1117}
 </style></head><body>
 <div id="bar"><small>Rex Audio</small><button id="pv" aria-label="Previous">&#8249;</button><select id="sel" aria-label="Instrument"></select><button id="nx" aria-label="Next">&#8250;</button><button id="tb">Tour</button><button id="rb">Roll</button></div>
 <div id="tp"><div class="tc"><button id="tpv">&#9664; Prev</button><button id="tnx">Next &#9654;</button><label><input type="checkbox" id="auto"> Auto, every <input id="sec" type="number" value="20" min="6" max="120" style="width:52px"> s</label></div><div id="tl"></div></div>
 <div id="rp"><div id="rh"></div><div id="rw"><canvas id="rc"></canvas></div></div>
 <iframe id="f" title="Instrument" allow="autoplay; midi"></iframe>
+<div id="tr"><button id="trv" aria-label="Previous progression">&#9664;</button><button id="trp" aria-label="Play or stop">&#9654;</button><button id="trn" aria-label="Next progression">&#9654;&#8739;</button><div id="trt"></div></div>
 <script type="application/json" id="pages">""" + data + """</script>
 <script>
 var PAGES=JSON.parse(document.getElementById("pages").textContent),META=""" + meta + """;
 var sel=document.getElementById("sel"),fr=document.getElementById("f"),cur=0;
 META.forEach(function(m,i){var o=document.createElement("option");o.value=i;o.textContent=m[1]+" \\u2014 "+m[2];sel.appendChild(o);});
-function go(i){cur=(i+META.length)%META.length;sel.value=cur;fr.srcdoc=PAGES[META[cur][0]];try{location.hash=META[cur][0].replace(".html","")}catch(e){}}
+fr.addEventListener("load",function(){fr.dataset.ready="1"});
+function go(i){cur=(i+META.length)%META.length;sel.value=cur;fr.dataset.ready="";fr.srcdoc=PAGES[META[cur][0]];try{location.hash=META[cur][0].replace(".html","")}catch(e){}}
 sel.onchange=function(){go(+sel.value)};
 document.getElementById("pv").onclick=function(){go(cur-1)};
 document.getElementById("nx").onclick=function(){go(cur+1)};
 addEventListener("message",function(e){if(e.data&&e.data.rexGo){var k=META.findIndex(function(m){return m[0]===e.data.rexGo});if(k>=0)go(k);}});
-var TOUR=""" + tourj + """,ti=-1,tmr=null,tl=document.getElementById("tl"),tp=document.getElementById("tp");
-TOUR.forEach(function(x,i){var d=document.createElement("div");d.className="it";d.innerHTML="<b>"+(i+1)+". "+x.t+"</b><small>"+x.s+" \\u00b7 "+x.st+"</small>";d.onclick=function(){tour(i)};tl.appendChild(d);});
-function post(x){fr.contentWindow.postMessage(Object.assign({rexTour:true,play:true,idx:x.idx},x.blocks?{blocks:x.blocks,bpm:x.bpm}:{name:x.name}),"*");}
-function tour(i){ti=(i+TOUR.length)%TOUR.length;var x=TOUR[ti];[].forEach.call(tl.children,function(c,k){c.classList.toggle("on",k===ti)});
+var TOUR=""" + tourj + """,ti=-1,tmr=null,isP=false,tl=document.getElementById("tl"),tp=document.getElementById("tp"),trt=document.getElementById("trt"),trp=document.getElementById("trp");
+TOUR.forEach(function(x,i){var d=document.createElement("div");d.className="it";d.innerHTML="<b>"+(i+1)+". "+x.t+"</b><small>"+x.s+" \\u00b7 "+x.st+"</small>";d.onclick=function(){tour(i,true)};tl.appendChild(d);});
+function setP(v){isP=v;trp.innerHTML=v?"&#9632;":"&#9654;";}
+function post(x,play){fr.contentWindow.postMessage(Object.assign({rexTour:true,play:play,idx:x.idx},x.blocks?{blocks:x.blocks,bpm:x.bpm}:{name:x.name}),"*");}
+function stopAll(){try{fr.contentWindow.postMessage({rexTour:true,stop:true},"*")}catch(e){}setP(false);clearTimeout(tmr);}
+function tour(i,play){if(play===undefined)play=true;ti=(i+TOUR.length)%TOUR.length;var x=TOUR[ti];[].forEach.call(tl.children,function(c,k){c.classList.toggle("on",k===ti)});
+ trt.innerHTML="<b>"+(ti+1)+"/"+TOUR.length+" \\u00b7 "+x.t+"</b><small>"+(NAME[x.page]||"")+" \\u00b7 "+x.s+" \\u00b7 "+x.st+"</small>";
  var k=META.findIndex(function(m){return m[0]===x.page});
- if(k===cur&&fr.contentDocument&&fr.contentDocument.readyState==="complete"){post(x);}else{fr.onload=function(){fr.onload=null;setTimeout(function(){post(x)},500)};go(k);}
- clearTimeout(tmr);if(document.getElementById("auto").checked)tmr=setTimeout(function(){tour(ti+1)},(+document.getElementById("sec").value||20)*1000);}
+ var ready=(k===cur&&fr.dataset.ready==="1");
+ var run=function(){post(x,play)};
+ if(ready)run();else{fr.onload=function(){fr.onload=null;setTimeout(run,500)};go(k);}
+ setP(play);clearTimeout(tmr);if(play&&document.getElementById("auto").checked)tmr=setTimeout(function(){tour(ti+1,true)},(+document.getElementById("sec").value||20)*1000);
+ if(rpOpen){draw();var w=document.getElementById("rw");if(x._x!=null)w.scrollLeft=Math.max(0,x._x-60);}}
 @@ROLLJS@@
 document.getElementById("tb").onclick=function(){tp.classList.toggle("open")};
-document.getElementById("tnx").onclick=function(){tour(ti+1)};document.getElementById("tpv").onclick=function(){tour(ti-1)};
-document.getElementById("auto").onchange=function(){if(ti>=0)tour(ti)};
-var h=(location.hash||"").slice(1),k0=META.findIndex(function(m){return m[0]===h+".html"});go(k0>=0?k0:0);
+document.getElementById("tnx").onclick=function(){tour(ti+1,true)};document.getElementById("tpv").onclick=function(){tour(ti-1,true)};
+document.getElementById("trn").onclick=function(){tour(ti+1,true)};document.getElementById("trv").onclick=function(){tour(ti-1,true)};
+trp.onclick=function(){if(isP)stopAll();else tour(ti<0?0:ti,true);};
+document.getElementById("auto").onchange=function(){if(ti>=0&&isP)tour(ti,true)};
+var h=(location.hash||"").slice(1),k0=META.findIndex(function(m){return m[0]===h+".html"});if(k0>=0)go(k0);else tour(0,false);setTimeout(function(){collect(function(){if(rpOpen)draw()})},2500);
 </script></body></html>"""
 out = out.replace("@@ROLLJS@@", open("tools/roll.js").read())
 open("rex-all-in-one.html", "w").write(out)
