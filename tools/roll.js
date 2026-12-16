@@ -139,6 +139,8 @@ function rollGo(){if(RP){rollStop();return}var a=ra();if(!a||!eds(ti))return;if(
 function phPos(){var ph=document.getElementById("rph");if(!ph)return;if(!RP||RV!=="one"||RP.idx!==ti||!G.BW){ph.style.display="none";return}var beats=(((RA.currentTime-RP.t0)/RP.spb)%BEATS+BEATS)%BEATS;if(RA.currentTime<RP.t0){ph.style.display="none";return}ph.style.display="block";ph.style.left=beats*G.BW/4+"px";ph.style.height=document.getElementById("rc").style.height}
 document.getElementById("rpl").onclick=rollGo;
 document.getElementById("rbpm").onchange=function(){if(RP){var i=RP.idx;rollStop();rollGo()}};
+function octShift(d){var a=eds(ti);if(!a||!a.length)return;var lo=Math.min.apply(null,a.map(function(n){return n.m})),hi=Math.max.apply(null,a.map(function(n){return n.m}));if(lo+d<12||hi+d>120){setReadout("out of range");return}pushUndo();a.forEach(function(n){n.m+=d});delete RNG[ti];var w=document.getElementById("rw");draw();var b=bounds([TOUR[ti]]);w.scrollTop=Math.max(0,(G.hi-b[1])*G.RH-30);var ms=a.filter(function(n){return n.s<1}).map(function(n){return n.m});chordAud(ms.length?ms:a.slice(0,4).map(function(n){return n.m}));setReadout("octave "+(d>0?"up":"down"))}
+document.getElementById("rou").onclick=function(){octShift(12)};document.getElementById("rod").onclick=function(){octShift(-12)};
 document.getElementById("rund").onclick=undo;
 function undo(){var u=UNDO.pop();if(!u)return;ED[u.idx]=JSON.parse(u.a);SEL=null;draw()}
 document.getElementById("rdel").onclick=function(){if(SEL&&SEL.n)delNote(SEL.n)};
