@@ -600,7 +600,13 @@ const SEQ_PRESETS = [   // mostly just tunings; no two use the same progression 
   { n: "Open Sevens",        prg: [0, 5, 1, 4], scl: "Major", chd: 3, voi: 4, tun: "7-Limit JI", key: "auto" },
   { n: "Drop Two",           prg: [1, 4, 0, 3], scl: "Major", chd: 3, voi: 3, tun: "5-Limit JI" },
   { n: "Gentle Arp",         prg: [0, 2, 5, 4], scl: "Major", chd: 1, arp: 1, rate: 3, tun: "5-Limit JI" },
-  { n: "Sus Float",          prg: [0, 3, 5, 4], scl: "Major", chd: 8, tun: "5-Limit JI" }
+  { n: "Sus Float",          prg: [0, 3, 5, 4], scl: "Major", chd: 8, tun: "5-Limit JI" },
+  { n: "A Minor 1 4 \u266d3 2",       prg: [0, 3, 2, 1], scl: "Minor", chd: 1, key: 9, tun: "12-TET", master: { mode: 3 } },
+  { n: "A Minor i \u266dVI \u266dIII \u266dVII", prg: [0, 5, 2, 6], scl: "Minor", chd: 1, key: 9, tun: "12-TET" },
+  { n: "E Minor Sevens, Bass Root", prg: [0, 2, 5, 6], scl: "Minor", chd: 3, voi: [0, 0, 5, 0], oct: [2, 2, 1, 1], key: 4, tun: "12-TET", master: { voi: 3 } },
+  { n: "E Minor Ninths, Equal To Just", prg: [0, 2, 5, 6], scl: "Minor", chd: [4, 3, 4, 3], voi: [0, 0, 5, 0], oct: [2, 2, 1, 1], key: 4, tun: ["12-TET", "5-Limit JI", "12-TET", "5-Limit JI"], master: { voi: 3 } },
+  { n: "E Minor Ninths, Just Then Equal", prg: [0, 2, 5, 6], scl: "Minor", chd: [4, 3, 4, 3], voi: [0, 0, 5, 0], oct: [2, 2, 1, 1], key: 4, tun: ["5-Limit JI", "12-TET", "12-TET", "12-TET"], master: { voi: 3 } },
+  { n: "E Minor 5 \u266d3 \u266d6 \u266d3 Arp",   prg: [4, 2, 5, 2], scl: "Minor", chd: 1, voi: [0, 2, 1, 2], oct: 1, key: 4, arp: 1, rate: 3, tun: ["5-Limit JI", "12-TET", "5-Limit JI", "5-Limit JI"] }
 ];
 const UP_KEY = "rex.chordseq.presets.v1";
 let userPresets = []; try { userPresets = JSON.parse(localStorage.getItem(UP_KEY) || "[]").filter(p => p && p.n && p.data && p.open && p.inner); } catch (e) {}
@@ -616,6 +622,7 @@ let curPre = 0;
 function loadPreset(i) {
   const list = allPresets(); curPre = (i + list.length) % list.length; const q = list[curPre], d = presetData(q);
   PL_ALL.forEach(id => { SEQ[id] = d[id]; });
+  if (q.master) Object.assign(MASTER, { voi: 0, spr: 0, oct: 2, mode: 0 }, q.master);   // a preset can also set the master voicing
   const df = DFLT(); GROUPS.forEach(gr => { innerOn[gr.id] = gr.rows.filter(id => INNER_DEF[gr.id].includes(id) || SEQ[id].some(v => v !== df[id])); openG[gr.id] = gr.rows.some(id => id !== "rate" && SEQ[id].some(v => v !== df[id])) || (gr.id === "arp" && SEQ.arp.some(v => v !== 0) && SEQ.rate.some(v => v !== df.rate)); });
   if (q.user) GROUPS.forEach(gr => { openG[gr.id] = !!q.open[gr.id]; innerOn[gr.id] = gr.rows.filter(id => (q.inner[gr.id] || []).includes(id)); });
   if (!q.user) GROUPS.forEach(gr => { openG[gr.id] = true; });

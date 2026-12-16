@@ -709,11 +709,13 @@ const PRESETS = [
   { n: "Harmonics 4:5:6:7 · C F G C", lane: [ks(sp("C"), 1, [4, 5, 6, 7]), ks(sp("F"), 1, [4, 5, 6, 7]), ks(sp("G"), 1, [4, 5, 6, 7]), ks(sp("C"), 1, [4, 5, 6, 7])] },
   CFG.kind === "circle"
     ? { n: "Relative minors 4:5:6 · Am Em Bm Am", lane: ["C", "G", "D", "C"].map(r => ks(12 + sp(r), 1, [4, 5, 6])) }
-    : { n: "Undertone fundamentals · F C G F", lane: [ks(0, 3, [3, 5, 8]), ks(sp("G"), 3, [3, 5, 8]), ks(sp("D"), 3, [3, 5, 8]), ks(0, 3, [3, 5, 8])] }
+    : { n: "Undertone fundamentals · F C G F", lane: [ks(0, 3, [3, 5, 8]), ks(sp("G"), 3, [3, 5, 8]), ks(sp("D"), 3, [3, 5, 8]), ks(0, 3, [3, 5, 8])] },
+  { n: "G C D B \u00b7 1 5 2 2", prog: [0, 7, 2, 2], octRow: [0, -1, -1, -1], voiRow: [0, 2, 1, 2], bpm: 130, lane: [0, 1, 2, 3].map(() => ks(sp("D"), 3, [6, 8]).concat(ks(sp("G"), 2, [4, 5]), [key(sp("C"), 2)])) }
 ];
 function loadPreset(i) {
   curPre = (i + PRESETS.length) % PRESETS.length; const p = PRESETS[curPre];
-  lane = p.lane.map(k => k ? { keys: k.slice() } : null); prog = lane.map((_, j) => (p.prog && p.prog[j]) || 0); keyRow = lane.map(() => 0); octRow = lane.map(() => 0); voiRow = lane.map(() => 0);
+  lane = p.lane.map(k => k ? { keys: k.slice() } : null); prog = lane.map((_, j) => (p.prog && p.prog[j]) || 0); keyRow = lane.map(() => 0); octRow = lane.map((_, j) => (p.octRow && p.octRow[j]) || 0); voiRow = lane.map((_, j) => (p.voiRow && p.voiRow[j]) || 0);
+  if (p.bpm) { bpm = p.bpm; const b = $("#bpm"); if (b) b.value = bpm; }
   $("#preSel").value = curPre; $("#presetName").textContent = p.n; renderLane(); save();
 }
 function loadEx(i) {
