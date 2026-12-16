@@ -87,8 +87,12 @@ html,body{margin:0;height:100%;background:#0b1117;color:#dbe6ee;font-family:Aria
 #tp.open{display:block}#tp .tc{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
 #tp .it{padding:7px 9px;border-radius:8px;border:1px solid #1f2e3b;margin:4px 0;font-size:13px;cursor:pointer}#tp .it.on{border-color:#e0b84a;background:#18222b}#tp .it small{color:#7a90a3;display:block}
 #rp{position:fixed;top:46px;left:0;right:0;bottom:62px;background:#0b1117;z-index:4;display:none;flex-direction:column}
-#rp.open{display:flex}#rh{padding:6px 10px;font-size:12px;color:#7a90a3;display:flex;gap:12px;flex-wrap:wrap;align-items:center}#rh i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
-#rw{flex:1;overflow:auto;position:relative}#rc{display:block}
+#rp.open{display:flex}#rt{display:flex;gap:6px;align-items:center;padding:6px 8px;flex-wrap:wrap;background:#0d141b;border-bottom:1px solid #1f2e3b}
+#rt button{background:#14202b;color:#dbe6ee;border:1px solid #2a3b4a;border-radius:7px;padding:5px 10px;font-size:13px;min-width:30px}#rt .seg{display:flex}#rt .seg button{border-radius:0}#rt .seg button:first-child{border-radius:7px 0 0 7px}#rt .seg button:last-child{border-radius:0 7px 7px 0;border-left:0}#rt .seg button.on{background:#e4e9ec;color:#0b1117}
+#rt small{color:#7a90a3;font-size:11px}#rr{margin-left:auto;font-size:12px;color:#ffe9a8;min-width:90px;text-align:right}
+#rl{display:flex;gap:10px;flex-wrap:wrap;padding:3px 10px;font-size:11px;color:#7a90a3;background:#0d141b;border-bottom:1px solid #1f2e3b}#rl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+#rw{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch}#rin{display:grid;grid-template-columns:var(--kw) auto;grid-template-rows:var(--hh) auto;width:max-content}
+#rin canvas{display:block}#rcorner{position:sticky;top:0;left:0;z-index:3}#rhd{position:sticky;top:0;z-index:2;cursor:pointer}#rk{position:sticky;left:0;z-index:2;cursor:pointer}#rc{cursor:crosshair}
 #tr{position:fixed;left:0;right:0;bottom:0;height:62px;background:#0d141b;border-top:1px solid #1f2e3b;z-index:6;display:flex;align-items:center;gap:10px;padding:0 10px;box-sizing:border-box}
 #tr button{background:#14202b;color:#dbe6ee;border:1px solid #2a3b4a;border-radius:50%;width:44px;height:44px;font-size:17px;flex:none}#tr #trp{width:52px;height:52px;background:#e4e9ec;color:#0b1117;font-size:20px}
 #trt{min-width:0;font-size:13px;line-height:1.25}#trt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#trt small{color:#7a90a3;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -96,7 +100,7 @@ html,body{margin:0;height:100%;background:#0b1117;color:#dbe6ee;font-family:Aria
 </style></head><body>
 <div id="bar"><small>Rex Audio</small><button id="pv" aria-label="Previous">&#8249;</button><select id="sel" aria-label="Instrument"></select><button id="nx" aria-label="Next">&#8250;</button><button id="tb">Tour</button><button id="rb">Roll</button></div>
 <div id="tp"><div class="tc"><button id="tpv">&#9664; Prev</button><button id="tnx">Next &#9654;</button><label><input type="checkbox" id="auto"> Auto, every <input id="sec" type="number" value="20" min="6" max="120" style="width:52px"> s</label></div><div id="tl"></div></div>
-<div id="rp"><div id="rh"></div><div id="rw"><canvas id="rc"></canvas></div></div>
+<div id="rp"><div id="rt"><span class="seg" id="rv"><button data-v="one" class="on">One</button><button data-v="all">All</button></span><span class="seg" id="rzx"><button data-d="-">&#8211;</button><button data-d="+">+</button></span><small>wide</small><span class="seg" id="rzy"><button data-d="-">&#8211;</button><button data-d="+">+</button></span><small>tall</small><button id="rfit">Fit</button><span id="rr"></span></div><div id="rl"></div><div id="rw"><div id="rin"><canvas id="rcorner"></canvas><canvas id="rhd"></canvas><canvas id="rk"></canvas><canvas id="rc"></canvas></div></div></div>
 <iframe id="f" title="Instrument" allow="autoplay; midi"></iframe>
 <div id="tr"><button id="trv" aria-label="Previous progression">&#9664;</button><button id="trp" aria-label="Play or stop">&#9654;</button><button id="trn" aria-label="Next progression">&#9654;&#8739;</button><div id="trt"></div></div>
 <script type="application/json" id="pages">""" + data + """</script>
@@ -122,7 +126,7 @@ function tour(i,play){if(play===undefined)play=true;ti=(i+TOUR.length)%TOUR.leng
  var run=function(){post(x,play)};
  if(ready)run();else{fr.onload=function(){fr.onload=null;setTimeout(run,500)};go(k);}
  setP(play);clearTimeout(tmr);if(play&&document.getElementById("auto").checked)tmr=setTimeout(function(){tour(ti+1,true)},(+document.getElementById("sec").value||20)*1000);
- if(rpOpen){draw();var w=document.getElementById("rw");if(x._x!=null)w.scrollLeft=Math.max(0,x._x-60);}}
+ if(rpOpen)rollSync();}
 @@ROLLJS@@
 document.getElementById("tb").onclick=function(){tp.classList.toggle("open")};
 document.getElementById("tnx").onclick=function(){tour(ti+1,true)};document.getElementById("tpv").onclick=function(){tour(ti-1,true)};
