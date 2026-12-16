@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Rex Keys · Progression</title>
+<style>
+:root{--bg:#070b10;--panel:#0d141b;--panel2:#17212b;--line:#2a3845;--txt:#e4e9ec;--mut:#8795a0;--acc:#2f86b8;--acc2:#70c4f0;--now:#e8b84a}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.4 Arial,Helvetica,sans-serif;padding:14px 12px 48px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:14px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:17px;margin:0 auto 0 0;letter-spacing:.02em}
+h1 span{color:var(--mut);font-weight:400}
+.btn{height:36px;padding:0 13px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.btn:hover{border-color:var(--txt)}
+.btn.small{height:28px;padding:0 9px;font-size:12px}
+.play{width:54px;height:54px;border-radius:50%;border:0;background:var(--txt);color:var(--bg);font-size:18px;display:grid;place-items:center;flex:none}
+.play:hover{background:#fff}
+.play[aria-pressed="true"]{background:var(--now)}
+.bpm{display:flex;align-items:center;gap:6px;color:var(--mut)}
+.bpm input{width:72px;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.label{font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:12px;color:var(--mut)}
+.hint{color:var(--mut);font-size:12px}
+.sp{margin-left:auto}
+
+/* keyboard */
+.kb{position:relative;height:132px;width:100%;user-select:none;touch-action:none}
+.wk{position:absolute;top:0;bottom:0;background:#eef2f4;color:#55616b;border:1px solid #8d9aa4;border-radius:0 0 6px 6px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:10px;font-weight:700;overflow:hidden}
+.wk.on{background:#8fd0f2}
+.bk{position:absolute;top:0;height:62%;background:#14202b;border:1px solid #000;border-radius:0 0 5px 5px;z-index:2}
+.bk.on{background:var(--acc)}
+
+/* progression: four parts, each one bar */
+.roll{display:grid;grid-template-columns:52px repeat(4,minmax(0,1fr));background:#0b1218;border:1px solid var(--line);border-radius:8px;overflow:hidden;user-select:none}
+.hdsp{background:#101a22}
+.hd{padding:6px 6px;border-left:1px solid var(--line);background:#101a22;min-width:0;display:flex;flex-direction:column;gap:4px}
+.hd[data-now]{box-shadow:inset 0 -3px 0 var(--now)}
+.hd .top{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.hd .pn{font-weight:700;font-size:12px;margin-right:auto}
+.hd .mini{height:22px;min-width:24px;padding:0 5px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);font-size:11px}
+.hd .mini:hover{border-color:var(--txt)}
+.hd .notes{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
+.kl{height:14px;font:700 9px Arial,Helvetica,sans-serif;color:var(--mut);padding-left:5px;line-height:14px;border-bottom:1px solid rgba(255,255,255,.05);background:#101a22;white-space:nowrap}
+.kl.dark{background:#0c1419}
+.c{height:14px;border-bottom:1px solid rgba(255,255,255,.05);border-left:1px solid rgba(255,255,255,.07);cursor:crosshair;touch-action:none}
+.c.dark{background:rgba(0,0,0,.25)}
+.c:hover{background:rgba(255,255,255,.07)}
+.c[data-now]:not(.on){background-color:rgba(232,184,74,.08)}
+.c.on{background:var(--acc);box-shadow:inset 0 0 0 1px var(--acc2)}
+.c.on[data-now]{background:#4aa3d8}
+
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;transition:.2s;background:var(--txt);color:var(--bg);padding:8px 14px;border-radius:8px;pointer-events:none;font-size:13px}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Rex Keys <span>· progression</span></h1>
+    <button class="play" id="playBtn" aria-pressed="false" aria-label="Play" title="Play / stop (Space)">▶</button>
+    <label class="bpm">BPM <input id="bpm" type="number" min="40" max="220" step="1"></label>
+    <button class="btn" id="clearAll">Clear all</button>
+    <button class="btn" id="saveBtn">Save file</button>
+    <button class="btn" id="loadBtn">Open file</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  </header>
+
+  <section class="panel" aria-label="Keys">
+    <div class="row">
+      <span class="label">Keys</span>
+      <span class="hint" id="octLabel"></span>
+      <span class="sp"></span>
+      <button class="btn small" id="octDn" aria-label="Octave down">Z ▾</button>
+      <button class="btn small" id="octUp" aria-label="Octave up">X ▴</button>
+    </div>
+    <div class="kb" id="keys"></div>
+  </section>
+
+  <section class="panel" aria-label="Progression">
+    <div class="row">
+      <span class="label">Progression</span>
+      <span class="hint">Click or drag to place notes in a part. Each part plays one bar, then the loop moves on.</span>
+    </div>
+    <div class="roll" id="roll"></div>
+  </section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const NN = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const BLACK = m => [1,3,6,8,10].includes(m % 12);
+const pname = m => { const r = Math.round(m), c = Math.round((m - r) * 100); return NN[r % 12] + (Math.floor(r / 12) - 1) + (c ? (c > 0 ? " +" : " ") + c : ""); };   // notes can carry cents
+const LO = 48, HI = 72;                     // the keyboard and the piano roll: C3 to C5
+const NBLK = 4;                             // four parts in the progression
+const STORE = "rex-keys-progression-v1";
+// computer keyboard, laid out like most DAWs: A = C, W = C#, S = D, E = D# ...
+const KEYMAP = {a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12,o:13,l:14,p:15,";":16};
+
+let blocks = [[],[],[],[]];                 // blocks[part] = sorted MIDI notes for that bar
+let bpm = 96;
+let base = 60;                              // the computer keys start here (C4)
+let ctx = null, master = null;
+let playing = false, playTok = 0, nextT = 0, nextB = 0, schedId = null, live = [];
+const held = new Map();                     // computer key -> voice
+const padV = new Map();                     // pointer id -> {m, v, el} on the on-screen keys
+const cells = {};                           // cells[part][midi] -> element
+let paint = null;
+
+// ---------- sound: the Harmonic keys electric piano, a struck tone with a little FM bark and a short bell ----------
+function audio(){
+  if (!ctx){
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = .5;
+    const comp = ctx.createDynamicsCompressor();
+    master.connect(comp); comp.connect(ctx.destination);
+  }
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+function voice(m, vel, t){
+  const f = 440 * Math.pow(2, (m - 69) / 12);
+  const car = ctx.createOscillator(), mod = ctx.createOscillator(), bell = ctx.createOscillator();
+  const mg = ctx.createGain(), bg = ctx.createGain(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+  car.frequency.value = f; mod.frequency.value = f; bell.frequency.value = f * 14;
+  mg.gain.setValueAtTime(f * (1.1 + vel * 1.5), t); mg.gain.setTargetAtTime(f * .1, t, .3);
+  bg.gain.setValueAtTime(.05 * vel, t); bg.gain.setTargetAtTime(0, t, .025);
+  mod.connect(mg); mg.connect(car.frequency); car.connect(g); bell.connect(bg); bg.connect(g);
+  lp.type = "lowpass"; lp.frequency.value = 5200; g.connect(lp); lp.connect(master);
+  const peak = .24 * vel;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .004); g.gain.setTargetAtTime(peak * .3, t + .005, .5);
+  const oscs = [car, mod, bell];
+  oscs.forEach(o => o.start(t));
+  return {
+    release(tt){ g.gain.setTargetAtTime(0, tt, .09); oscs.forEach(o => o.stop(tt + 1)); },
+    kill(){
+      const n = ctx.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, .015);
+      oscs.forEach(o => { try { o.stop(n + .08); } catch (e) {} });
+    }
+  };
+}
+function audition(m, len){ audio(); voice(m, .75, ctx.currentTime + .005).release(ctx.currentTime + len); }
+
+// ---------- transport: loops the four parts, one bar each ----------
+const blockSec = () => 240 / bpm;           // one bar of four beats
+
+function play(){
+  audio(); playing = true; const tok = ++playTok;
+  nextB = 0; nextT = ctx.currentTime + .1;
+  setPlayUI();
+  schedId = setInterval(() => schedule(tok), 25);
+  schedule(tok);
+}
+function schedule(tok){
+  if (tok !== playTok) return;
+  const horizon = ctx.currentTime + .2;
+  while (nextT < horizon){
+    const b = nextB, t = nextT, d = blockSec();
+    blocks[b].forEach(m => { const v = voice(m, .8, t); v.release(t + d * .94); live.push({ v, end: t + d }); });
+    setTimeout(() => { if (tok === playTok) showNow(b); }, Math.max(0, (t - ctx.currentTime) * 1000));
+    nextT += d; nextB = (nextB + 1) % NBLK;
+  }
+  const now = ctx.currentTime; live = live.filter(x => x.end > now);
+}
+function stop(){
+  playing = false; playTok++;
+  clearInterval(schedId);
+  live.forEach(x => x.v.kill()); live = [];
+  showNow(-1); setPlayUI();
+}
+function toggle(){ playing ? stop() : play(); }
+function setPlayUI(){
+  const b = $("#playBtn");
+  b.textContent = playing ? "■" : "▶";
+  b.setAttribute("aria-pressed", String(playing));
+  b.setAttribute("aria-label", playing ? "Stop" : "Play");
+}
+function showNow(b){
+  document.querySelectorAll("[data-now]").forEach(e => e.removeAttribute("data-now"));
+  if (b >= 0) document.querySelectorAll(`[data-b="${b}"]`).forEach(e => e.dataset.now = "1");
+}
+function hear(b){
+  if (!blocks[b].length) return toast(`Part ${b + 1} is empty`);
+  audio(); const t = ctx.currentTime + .01, d = blockSec();
+  blocks[b].forEach(m => voice(m, .8, t).release(t + d * .94));
+}
+
+// ---------- the on-screen keys: press and drag to play ----------
+const kbEl = $("#keys");
+function buildKeys(){
+  kbEl.innerHTML = "";
+  const whites = []; for (let m = LO; m <= HI; m++) if (!BLACK(m)) whites.push(m);
+  const w = 100 / whites.length;
+  whites.forEach((m, i) => {
+    const k = document.createElement("div");
+    k.className = "wk"; k.dataset.k = m;
+    k.style.left = (i * w) + "%"; k.style.width = w + "%";
+    if (m % 12 === 0) k.textContent = pname(m);
+    kbEl.appendChild(k);
+  });
+  for (let m = LO; m <= HI; m++) if (BLACK(m)){
+    const before = whites.filter(x => x < m).length;
+    const k = document.createElement("div");
+    k.className = "bk"; k.dataset.k = m;
+    k.style.left = (before * w - w * .3) + "%"; k.style.width = (w * .6) + "%";
+    kbEl.appendChild(k);
+  }
+}
+function startKey(id, m){
+  const el = kbEl.querySelector(`[data-k="${m}"]`);
+  padV.set(id, { m, v: voice(m, .85, ctx.currentTime + .005), el });
+  if (el) el.classList.add("on");
+}
+function endKey(id){
+  const p = padV.get(id); if (!p) return;
+  p.v.release(ctx.currentTime);
+  if (p.el) p.el.classList.remove("on");
+  padV.delete(id);
+}
+kbEl.addEventListener("pointerdown", e => {
+  const el = e.target.closest("[data-k]"); if (!el) return;
+  e.preventDefault(); audio();
+  kbEl.setPointerCapture(e.pointerId);
+  startKey(e.pointerId, +el.dataset.k);
+});
+kbEl.addEventListener("pointermove", e => {
+  const p = padV.get(e.pointerId); if (!p) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-k]");
+  if (!el || +el.dataset.k === p.m) return;
+  endKey(e.pointerId); startKey(e.pointerId, +el.dataset.k);
+});
+kbEl.addEventListener("pointerup", e => endKey(e.pointerId));
+kbEl.addEventListener("pointercancel", e => endKey(e.pointerId));
+
+// ---------- the computer keyboard: A to ; play, Z and X change octave ----------
+function keyLight(m, on){
+  if (m < LO || m > HI) return;
+  const el = kbEl.querySelector(`[data-k="${m}"]`);
+  if (el) el.classList.toggle("on", on);
+}
+function shiftOct(d){ base = Math.max(36, Math.min(72, base + d)); renderHint(); }
+function renderHint(){
+  $("#octLabel").textContent = `A to ; play from ${pname(base)} · Z / X change octave`;
+}
+document.addEventListener("keydown", e => {
+  if (e.target.closest?.("input,select,textarea")) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === "Space"){ e.preventDefault(); if (!e.repeat) toggle(); return; }
+  const k = e.key.toLowerCase();
+  if (k === "z" || k === "x"){ if (!e.repeat) shiftOct(k === "x" ? 12 : -12); return; }
+  if (!(k in KEYMAP) || e.repeat || held.has(k)) return;
+  e.preventDefault(); audio();
+  const m = base + KEYMAP[k];
+  held.set(k, { m, v: voice(m, .85, ctx.currentTime + .005) });
+  keyLight(m, true);
+});
+document.addEventListener("keyup", e => {
+  const k = e.key.toLowerCase(), h = held.get(k); if (!h) return;
+  h.v.release(ctx.currentTime); held.delete(k); keyLight(h.m, false);
+});
+window.addEventListener("blur", () => {
+  held.forEach(h => { h.v.release(ctx.currentTime); keyLight(h.m, false); });
+  held.clear();
+});
+
+// ---------- the progression: a piano roll split into four parts ----------
+function pitchNames(b){ return blocks[b].length ? blocks[b].map(pname).join(" ") : "empty"; }
+function renderHeader(b){
+  const n = document.querySelector(`.hd[data-b="${b}"] .notes`);
+  if (n) n.textContent = pitchNames(b);
+}
+function buildRoll(){
+  const g = $("#roll"); g.innerHTML = "";
+  for (const k in cells) delete cells[k];
+  const sp = document.createElement("div"); sp.className = "hdsp"; g.appendChild(sp);
+  for (let b = 0; b < NBLK; b++){
+    const h = document.createElement("div");
+    h.className = "hd"; h.dataset.b = b;
+    h.innerHTML = `<div class="top"><span class="pn">Part ${b + 1}</span>` +
+      `<button class="mini" data-act="hear" data-b="${b}" aria-label="Hear part ${b + 1}" title="Hear this part">▶</button>` +
+      `<button class="mini" data-act="clear" data-b="${b}" aria-label="Clear part ${b + 1}" title="Clear this part">✕</button></div>` +
+      `<div class="notes"></div>`;
+    g.appendChild(h);
+  }
+  for (let m = HI; m >= LO; m--){
+    const kl = document.createElement("div");
+    kl.className = "kl" + (BLACK(m) ? " dark" : "");
+    kl.textContent = pname(m);
+    g.appendChild(kl);
+    for (let b = 0; b < NBLK; b++){
+      const c = document.createElement("div");
+      c.className = "c" + (BLACK(m) ? " dark" : "");
+      c.dataset.b = b; c.dataset.m = m;
+      (cells[b] ||= {})[m] = c;
+      if (blocks[b].includes(m)) c.classList.add("on");
+      g.appendChild(c);
+    }
+  }
+  for (let b = 0; b < NBLK; b++) renderHeader(b);
+  showNow(-1);
+}
+function setCell(b, m, on){
+  const has = blocks[b].includes(m);
+  if (on === has) return;
+  if (on){ blocks[b] = [...blocks[b], m].sort((x, y) => x - y); audition(m, .35); }
+  else blocks[b] = blocks[b].filter(x => x !== m);
+  if (cells[b][m]) cells[b][m].classList.toggle("on", on);
+  renderHeader(b);
+}
+function clearPart(b){
+  blocks[b].forEach(m => cells[b][m] && cells[b][m].classList.remove("on"));
+  blocks[b] = [];
+  renderHeader(b); save();
+}
+const rollEl = $("#roll");
+rollEl.addEventListener("pointerdown", e => {
+  const c = e.target.closest(".c"); if (!c) return;   // the part buttons are handled by click
+  e.preventDefault(); audio();
+  const b = +c.dataset.b, m = +c.dataset.m;
+  paint = { on: !blocks[b].includes(m) };              // click adds, or removes if it was on
+  rollEl.setPointerCapture(e.pointerId);
+  setCell(b, m, paint.on);
+});
+rollEl.addEventListener("pointermove", e => {
+  if (!paint) return;
+  const c = document.elementFromPoint(e.clientX, e.clientY)?.closest(".c"); if (!c) return;
+  setCell(+c.dataset.b, +c.dataset.m, paint.on);
+});
+const endPaint = () => { if (paint){ paint = null; save(); } };
+rollEl.addEventListener("pointerup", endPaint);
+rollEl.addEventListener("pointercancel", endPaint);
+rollEl.addEventListener("click", e => {
+  const btn = e.target.closest("button[data-act]"); if (!btn) return;
+  const b = +btn.dataset.b;
+  btn.dataset.act === "hear" ? hear(b) : clearPart(b);
+});
+
+// ---------- saving: the browser keeps the last progression, and files can be saved and opened ----------
+function save(){
+  try { localStorage.setItem(STORE, JSON.stringify({ v: 1, bpm, blocks })); } catch (e) {}
+}
+function clean(s){
+  if (!s || !Array.isArray(s.blocks) || s.blocks.length !== NBLK) return null;
+  const bl = s.blocks.map(p => Array.isArray(p)
+    ? [...new Set(p.map(Number).filter(x => Number.isInteger(x) && x >= LO && x <= HI))].sort((a, b) => a - b)
+    : []);
+  const t = Math.round(Number(s.bpm));
+  return { bpm: Number.isFinite(t) ? Math.min(220, Math.max(40, t)) : 96, blocks: bl };
+}
+function load(){
+  try { const st = clean(JSON.parse(localStorage.getItem(STORE) || "null")); if (st){ bpm = st.bpm; blocks = st.blocks; } } catch (e) {}
+}
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800);
+}
+$("#saveBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ app: "rex-keys-progression", v: 1, bpm, blocks }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "progression.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("Saved progression.json");
+});
+$("#loadBtn").addEventListener("click", () => $("#fileIn").click());
+$("#fileIn").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const st = clean(JSON.parse(await f.text())); if (!st) throw new Error("not a progression");
+    if (playing) stop();
+    bpm = st.bpm; blocks = st.blocks; $("#bpm").value = bpm;
+    buildRoll(); save(); toast("Opened " + f.name);
+  } catch (err) { toast("That file is not a progression"); }
+});
+$("#clearAll").addEventListener("click", () => {
+  if (!confirm("Clear all four parts?")) return;
+  blocks = [[],[],[],[]]; buildRoll(); save();
+});
+$("#playBtn").addEventListener("click", toggle);
+$("#octDn").addEventListener("click", () => shiftOct(-12));
+$("#octUp").addEventListener("click", () => shiftOct(12));
+$("#bpm").addEventListener("change", e => {
+  const v = Math.round(Number(e.target.value));
+  bpm = Number.isFinite(v) ? Math.min(220, Math.max(40, v)) : bpm;
+  e.target.value = bpm; save();
+});
+
+// ---------- tour hook: the all-in-one page can load a progression and play it ----------
+addEventListener("message", e => {
+  const d = e.data; if (!d || !d.rexTour || !d.blocks) return;
+  if (playing) stop();
+  blocks = d.blocks.map(p => p.slice().sort((a, b) => a - b)); bpm = d.bpm || bpm; $("#bpm").value = bpm;
+  buildRoll(); if (d.play) play();
+});
+
+// ---------- start ----------
+buildKeys();
+load();
+$("#bpm").value = bpm;
+buildRoll();
+renderHint();
+setPlayUI();
+</script>
+</body>
+</html>

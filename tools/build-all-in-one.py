@@ -4,6 +4,7 @@ import json, re, sys, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PAGES = [
  ("chordseq.html", "ChordSeq", "Chord sequencer with presets"),
+ ("rex-keys-progression.html", "Rex Keys", "Four-part chord progression, electric piano"),
  ("harmonic-grid.html", "Harmonic Grid", "Undertone and harmonic grid sequencer"),
  ("harmonic-circle.html", "Harmonic Circle", "Circle of fifths sequencer"),
  ("harmonic-tuner-pads.html", "Chord Pads", "Just-tuned chord pads"),
@@ -14,18 +15,57 @@ PAGES = [
  ("microtonal-tuner-keyboard.html", "Microtonal Keyboard", "Microtonal tuner, keyboard row"),
  ("tunings.html", "Tunings", "Tuning systems"),
 ]
+
+import re as _re
+def _n(x):
+    m = _re.match(r"([A-G])(#?)(-?\d+)\s*([+-]\d+)?$", x.strip())
+    pc = {"C":0,"D":2,"E":4,"F":5,"G":7,"A":9,"B":11}[m.group(1)] + (1 if m.group(2) else 0)
+    return 12 * (int(m.group(3)) + 1) + pc + (int(m.group(4)) / 100 if m.group(4) else 0)
+def keys(*parts): return [[_n(x) for x in p.split(",")] for p in parts]
+OWN, STAND = "own instrument", "stand-in sound (Rex Keys piano)"
+TOUR = [
+ # (title, screenshot time, page, how it is loaded, status)
+ dict(t="A Minor 1 4 \u266d3 2", s="13:28 ChordSeq web", page="chordseq.html", name="A Minor 1 4 \u266d3 2", st=OWN),
+ dict(t="A Minor i \u266dVI \u266dIII \u266dVII", s="15:21 plugin.html roll", page="chordseq.html", name="A Minor i \u266dVI \u266dIII \u266dVII", st=OWN),
+ dict(t="E Minor Sevens, Bass Root", s="16:49 ChordSeq", page="chordseq.html", name="E Minor Sevens, Bass Root", st=OWN),
+ dict(t="E Minor Ninths, Equal To Just", s="16:52 ChordSeq", page="chordseq.html", name="E Minor Ninths, Equal To Just", st=OWN),
+ dict(t="E Minor Ninths, Just Then Equal", s="17:16 ChordSeq", page="chordseq.html", name="E Minor Ninths, Just Then Equal", st=OWN),
+ dict(t="E Minor 5 \u266d3 \u266d6 \u266d3 Arp", s="16:04 ChordSeq", page="chordseq.html", name="E Minor 5 \u266d3 \u266d6 \u266d3 Arp", st=OWN),
+ dict(t="G C D B \u00b7 1 5 2 2 (undertones)", s="12:00 Harmonic Grid", page="harmonic-grid.html", name="G C D B \u00b7 1 5 2 2", st=OWN),
+ dict(t="Microtones C 21/20, E 19/15, D\u266d 16/15", s="21:22 Chord Pads", page="harmonic-tuner-pads.html", name="Microtones: C 21/20, E 19/15, D\u266d 16/15", st=OWN),
+ dict(t="rex-keys-lite roll, 90 BPM", s="22:16 rex-keys-lite", page="rex-keys-progression.html", bpm=90, st=OWN,
+      blocks=keys("E3,A3,C4,G4,B4","G3,B3,D4,A4,D5","F3,A3,C4,E4,C5","D3,F3,B3,F4,A4")),
+ dict(t="rex-keys-lite roll, 115 BPM", s="01:46 rex-keys-lite", page="rex-keys-progression.html", bpm=115, st=OWN,
+      blocks=keys("C3,E3,A3,B3,E4,G4","B2,D3,G3,A3,F4,A4","E3,G3,B3,D4,A4,C5","C3,E3,B3,D4,G4,B4")),
+ dict(t="Harmonic roll 8-fold (approximate)", s="14:17 rex-keys-harmonic-roll-8-fold", page="rex-keys-progression.html", bpm=130, st=STAND + ", first note line of each part only",
+      blocks=keys("C3,G5 +2,E6 -14","F2 -2,G5 +2,G6 +2","C1,G#1 +14,C3","F1 -2,F2 -2,C4")),
+ dict(t="Wooden keyboard I IV V VI in C", s="00:14 tall wooden keyboard", page="rex-keys-progression.html", bpm=96, st=STAND,
+      blocks=keys("C4,E4,G4","F4,A4,C5","G4,B4,D5","A4,C5,E5")),
+ dict(t="DAW Harmonic Pads, C F D\u266d D", s="21:39 Rex DAW chain", page="rex-keys-progression.html", bpm=120, st=STAND,
+      blocks=keys("C4,F4,C#4,D4","C4,F4,C#4,D4","C4,F4,C#4,D4","C4,F4,C#4,D4")),
+]
+for x in TOUR: x["t"] = x["t"]; 
 nav = open("nav.js").read()
 fit = re.search(r"/\* On a phone.*?\}\)\(\);", nav, re.S).group(0)
 HIDE = "<style>.top, footer { display:none !important; }</style>"
 LINK = """<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href")||"";var m=h.split("#")[0];if(!m||/^(https?:|mailto:)/.test(m))return;e.preventDefault();parent.postMessage({rexGo:m},"*");},true);</script>"""
+HOOKS = {
+ "chordseq.html": 'if(seqOn)seqAudition();var i=SEQ_PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){loadPreset(i);if(d.play)seqAudition();}',
+ "harmonic-grid.html": 'var i=PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){if(playing)togglePlay();loadPreset(i);if(d.play)togglePlay();}',
+ "harmonic-tuner-pads.html": 'var sl=document.getElementById("presetSel");for(var k=0;k<sl.options.length;k++){if(sl.options[k].textContent===d.name){sl.value=sl.options[k].value;sl.onchange({target:sl});if(d.play)hear();}}',
+}
 pages = {}
 for f, name, desc in PAGES:
     h = open(f).read()
     h, n = re.subn(r'<script[^>]*src="nav\.js"[^>]*></script>', lambda m: "<script>" + fit + "</script>", h)
     h = h.replace("</head>", HIDE + "</head>", 1) if "</head>" in h else HIDE + h
     h = h.replace("</body>", LINK + "</body>", 1) if "</body>" in h else h + LINK
+    if f in HOOKS:
+        hook = '<script>addEventListener("message",function(e){var d=e.data;if(!d||!d.rexTour||d.blocks)return;try{' + HOOKS[f] + '}catch(x){console.error(x)}});</script>'
+        h = h.replace("</body>", hook + "</body>", 1)
     pages[f] = h
 data = json.dumps(pages).replace("</", "<\\/")
+tourj = json.dumps(TOUR)
 meta = json.dumps([[f, n, d] for f, n, d in PAGES])
 out = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -36,9 +76,13 @@ html,body{margin:0;height:100%;background:#0b1117;color:#dbe6ee;font-family:Aria
 #bar select{flex:1;min-width:0;max-width:420px;background:#0b1117;color:#dbe6ee;border:1px solid #2a3b4a;border-radius:8px;padding:8px;font-size:15px}
 #bar button{background:#14202b;color:#dbe6ee;border:1px solid #2a3b4a;border-radius:8px;padding:8px 12px;font-size:15px}
 #bar small{color:#7a90a3;font-size:11px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+#tp{position:fixed;top:46px;left:0;right:0;max-height:55%;overflow:auto;background:#0d141b;border-bottom:1px solid #1f2e3b;z-index:3;display:none;padding:6px 10px}
+#tp.open{display:block}#tp .tc{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+#tp .it{padding:7px 9px;border-radius:8px;border:1px solid #1f2e3b;margin:4px 0;font-size:13px;cursor:pointer}#tp .it.on{border-color:#e0b84a;background:#18222b}#tp .it small{color:#7a90a3;display:block}
 #f{position:fixed;top:46px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 46px);border:0;background:#0b1117}
 </style></head><body>
-<div id="bar"><small>Rex Audio</small><button id="pv" aria-label="Previous">&#8249;</button><select id="sel" aria-label="Instrument"></select><button id="nx" aria-label="Next">&#8250;</button></div>
+<div id="bar"><small>Rex Audio</small><button id="pv" aria-label="Previous">&#8249;</button><select id="sel" aria-label="Instrument"></select><button id="nx" aria-label="Next">&#8250;</button><button id="tb">Tour</button></div>
+<div id="tp"><div class="tc"><button id="tpv">&#9664; Prev</button><button id="tnx">Next &#9654;</button><label><input type="checkbox" id="auto"> Auto, every <input id="sec" type="number" value="20" min="6" max="120" style="width:52px"> s</label></div><div id="tl"></div></div>
 <iframe id="f" title="Instrument" allow="autoplay; midi"></iframe>
 <script type="application/json" id="pages">""" + data + """</script>
 <script>
@@ -50,6 +94,16 @@ sel.onchange=function(){go(+sel.value)};
 document.getElementById("pv").onclick=function(){go(cur-1)};
 document.getElementById("nx").onclick=function(){go(cur+1)};
 addEventListener("message",function(e){if(e.data&&e.data.rexGo){var k=META.findIndex(function(m){return m[0]===e.data.rexGo});if(k>=0)go(k);}});
+var TOUR=""" + tourj + """,ti=-1,tmr=null,tl=document.getElementById("tl"),tp=document.getElementById("tp");
+TOUR.forEach(function(x,i){var d=document.createElement("div");d.className="it";d.innerHTML="<b>"+(i+1)+". "+x.t+"</b><small>"+x.s+" \\u00b7 "+x.st+"</small>";d.onclick=function(){tour(i)};tl.appendChild(d);});
+function post(x){fr.contentWindow.postMessage(Object.assign({rexTour:true,play:true},x.blocks?{blocks:x.blocks,bpm:x.bpm}:{name:x.name}),"*");}
+function tour(i){ti=(i+TOUR.length)%TOUR.length;var x=TOUR[ti];[].forEach.call(tl.children,function(c,k){c.classList.toggle("on",k===ti)});
+ var k=META.findIndex(function(m){return m[0]===x.page});
+ if(k===cur&&fr.contentDocument&&fr.contentDocument.readyState==="complete"){post(x);}else{fr.onload=function(){fr.onload=null;setTimeout(function(){post(x)},500)};go(k);}
+ clearTimeout(tmr);if(document.getElementById("auto").checked)tmr=setTimeout(function(){tour(ti+1)},(+document.getElementById("sec").value||20)*1000);}
+document.getElementById("tb").onclick=function(){tp.classList.toggle("open")};
+document.getElementById("tnx").onclick=function(){tour(ti+1)};document.getElementById("tpv").onclick=function(){tour(ti-1)};
+document.getElementById("auto").onchange=function(){if(ti>=0)tour(ti)};
 var h=(location.hash||"").slice(1),k0=META.findIndex(function(m){return m[0]===h+".html"});go(k0>=0?k0:0);
 </script></body></html>"""
 open("rex-all-in-one.html", "w").write(out)
