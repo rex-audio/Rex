@@ -50,9 +50,9 @@ fit = re.search(r"/\* On a phone.*?\}\)\(\);", nav, re.S).group(0)
 HIDE = "<style>.top, footer { display:none !important; }</style>"
 LINK = """<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href")||"";var m=h.split("#")[0];if(!m||/^(https?:|mailto:)/.test(m))return;e.preventDefault();parent.postMessage({rexGo:m},"*");},true);</script>"""
 HOOKS = {
- "chordseq.html": 'if(seqOn)seqAudition();var i=SEQ_PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){loadPreset(i);if(d.play)seqAudition();}',
- "harmonic-grid.html": 'var i=PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){if(playing)togglePlay();loadPreset(i);if(d.play)togglePlay();}',
- "harmonic-tuner-pads.html": 'var sl=document.getElementById("presetSel");for(var k=0;k<sl.options.length;k++){if(sl.options[k].textContent===d.name){sl.value=sl.options[k].value;sl.onchange({target:sl});if(d.play)hear();}}',
+ "chordseq.html": 'if(seqOn)seqAudition();var i=SEQ_PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){loadPreset(i);if(d.play)seqAudition();}parent.postMessage({rexNotes:{idx:d.idx,bars:Array.from({length:SEQ_BARS},function(_,b){return heardAll({m:ROOT(),l:16,v:.8},seqState(b)).map(function(x){return x.m+(x.c||0)/100})})}},"*");',
+ "harmonic-grid.html": 'var i=PRESETS.findIndex(function(p){return p.n===d.name});if(i>=0){if(playing)togglePlay();loadPreset(i);if(d.play)togglePlay();}parent.postMessage({rexNotes:{idx:d.idx,bars:lane.map(function(_,b){var c=heard(b);if(!c)return [];var ps=voiceTones(place(c,{oct:SET.oct+(octRow[b]||0)}),voiRow[b]||0);return events(ps).map(function(x){return x.m+(x.c||0)/100})})}},"*");',
+ "harmonic-tuner-pads.html": 'var sl=document.getElementById("presetSel");for(var k=0;k<sl.options.length;k++){if(sl.options[k].textContent===d.name){sl.value=sl.options[k].value;sl.onchange({target:sl});if(d.play)hear();}}parent.postMessage({rexNotes:{idx:d.idx,bars:[chordMidis(true),chordMidis(true),chordMidis(true),chordMidis(true)]}},"*");',
 }
 pages = {}
 for f, name, desc in PAGES:
@@ -79,10 +79,14 @@ html,body{margin:0;height:100%;background:#0b1117;color:#dbe6ee;font-family:Aria
 #tp{position:fixed;top:46px;left:0;right:0;max-height:55%;overflow:auto;background:#0d141b;border-bottom:1px solid #1f2e3b;z-index:3;display:none;padding:6px 10px}
 #tp.open{display:block}#tp .tc{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
 #tp .it{padding:7px 9px;border-radius:8px;border:1px solid #1f2e3b;margin:4px 0;font-size:13px;cursor:pointer}#tp .it.on{border-color:#e0b84a;background:#18222b}#tp .it small{color:#7a90a3;display:block}
+#rp{position:fixed;top:46px;left:0;right:0;bottom:0;background:#0b1117;z-index:4;display:none;flex-direction:column}
+#rp.open{display:flex}#rh{padding:6px 10px;font-size:12px;color:#7a90a3;display:flex;gap:12px;flex-wrap:wrap;align-items:center}#rh i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+#rw{flex:1;overflow:auto;position:relative}#rc{display:block}
 #f{position:fixed;top:46px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 46px);border:0;background:#0b1117}
 </style></head><body>
-<div id="bar"><small>Rex Audio</small><button id="pv" aria-label="Previous">&#8249;</button><select id="sel" aria-label="Instrument"></select><button id="nx" aria-label="Next">&#8250;</button><button id="tb">Tour</button></div>
+<div id="bar"><small>Rex Audio</small><button id="pv" aria-label="Previous">&#8249;</button><select id="sel" aria-label="Instrument"></select><button id="nx" aria-label="Next">&#8250;</button><button id="tb">Tour</button><button id="rb">Roll</button></div>
 <div id="tp"><div class="tc"><button id="tpv">&#9664; Prev</button><button id="tnx">Next &#9654;</button><label><input type="checkbox" id="auto"> Auto, every <input id="sec" type="number" value="20" min="6" max="120" style="width:52px"> s</label></div><div id="tl"></div></div>
+<div id="rp"><div id="rh"></div><div id="rw"><canvas id="rc"></canvas></div></div>
 <iframe id="f" title="Instrument" allow="autoplay; midi"></iframe>
 <script type="application/json" id="pages">""" + data + """</script>
 <script>
@@ -96,15 +100,17 @@ document.getElementById("nx").onclick=function(){go(cur+1)};
 addEventListener("message",function(e){if(e.data&&e.data.rexGo){var k=META.findIndex(function(m){return m[0]===e.data.rexGo});if(k>=0)go(k);}});
 var TOUR=""" + tourj + """,ti=-1,tmr=null,tl=document.getElementById("tl"),tp=document.getElementById("tp");
 TOUR.forEach(function(x,i){var d=document.createElement("div");d.className="it";d.innerHTML="<b>"+(i+1)+". "+x.t+"</b><small>"+x.s+" \\u00b7 "+x.st+"</small>";d.onclick=function(){tour(i)};tl.appendChild(d);});
-function post(x){fr.contentWindow.postMessage(Object.assign({rexTour:true,play:true},x.blocks?{blocks:x.blocks,bpm:x.bpm}:{name:x.name}),"*");}
+function post(x){fr.contentWindow.postMessage(Object.assign({rexTour:true,play:true,idx:x.idx},x.blocks?{blocks:x.blocks,bpm:x.bpm}:{name:x.name}),"*");}
 function tour(i){ti=(i+TOUR.length)%TOUR.length;var x=TOUR[ti];[].forEach.call(tl.children,function(c,k){c.classList.toggle("on",k===ti)});
  var k=META.findIndex(function(m){return m[0]===x.page});
  if(k===cur&&fr.contentDocument&&fr.contentDocument.readyState==="complete"){post(x);}else{fr.onload=function(){fr.onload=null;setTimeout(function(){post(x)},500)};go(k);}
  clearTimeout(tmr);if(document.getElementById("auto").checked)tmr=setTimeout(function(){tour(ti+1)},(+document.getElementById("sec").value||20)*1000);}
+@@ROLLJS@@
 document.getElementById("tb").onclick=function(){tp.classList.toggle("open")};
 document.getElementById("tnx").onclick=function(){tour(ti+1)};document.getElementById("tpv").onclick=function(){tour(ti-1)};
 document.getElementById("auto").onchange=function(){if(ti>=0)tour(ti)};
 var h=(location.hash||"").slice(1),k0=META.findIndex(function(m){return m[0]===h+".html"});go(k0>=0?k0:0);
 </script></body></html>"""
+out = out.replace("@@ROLLJS@@", open("tools/roll.js").read())
 open("rex-all-in-one.html", "w").write(out)
 print("wrote rex-all-in-one.html", len(out) // 1024, "KB")
