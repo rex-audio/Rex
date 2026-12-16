@@ -162,6 +162,8 @@
   #kbd .dk { position:relative; flex:1; background:#e9eef2; border-right:1px solid #8896a2; display:flex; align-items:flex-end; justify-content:center; padding-bottom:3px; font:9px Arial; color:#6c7a86; cursor:pointer; }
   #kbd .bk { position:absolute; top:0; height:60%; z-index:2; background:#0d141b; border:1px solid #000; border-radius:0 0 3px 3px; cursor:pointer; }
   #kbd .dk.down, #kbd .bk.down { background:var(--acc); color:#070b0f; }
+  #prow { max-width:640px; margin:18px auto 0; padding:0 12px; display:flex; align-items:center; gap:12px; font:700 11px Arial,sans-serif; letter-spacing:.1em; text-transform:uppercase; color:#7a90a3; }
+  #prow select { flex:1; background:#0d141b; color:#dbe6ee; border:1px solid #1f2e3b; border-radius:8px; padding:9px 10px; font:14px Arial,sans-serif; letter-spacing:0; text-transform:none; }
   #sq { max-width:640px; margin:18px auto 0; padding:0 12px; font-family:Arial,sans-serif; color:#dbe6ee; }
   #sqHead { width:100%; display:flex; align-items:center; gap:12px; padding:12px 16px; border:1px solid #2c3d4a; border-radius:12px; background:linear-gradient(#0f1820,#0a1118); color:#dbe6ee; cursor:pointer; font:700 14px Arial; letter-spacing:.06em; text-transform:uppercase; text-align:left; }
   #sqHead #sqSub { flex:1; font:400 12px Arial; letter-spacing:0; text-transform:none; color:#8fa3b1; } #sqHead svg { width:22px; height:22px; flex:none; transition:transform .15s; } #sqHead[aria-expanded="true"] svg { transform:rotate(180deg); }
@@ -223,6 +225,7 @@
     </div>
   </div>
 </div></div>
+<div id="prow"><label for="presetSel">Preset</label><select id="presetSel" aria-label="Preset"><option value="">Choose a preset</option></select></div>
 <section id="sq" aria-label="Sequencer">
   <button id="sqHead" type="button" aria-expanded="false" aria-controls="sqBody"><span id="sqTitle">Sequencer</span><span id="sqSub">Store chords from the pads, then play them round</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div id="sqBody" hidden>
@@ -423,6 +426,12 @@ function hear() { audio(); const seen = chordMidis(true); seen.forEach(p => voic
 bot("Hold", () => { S.hold = !S.hold; if (!S.hold) silence(); paint(); }, "bHold");
 bot("Undo", () => { if (!hist.length) return; fut.push(snap()); S.sel = JSON.parse(hist.pop()); paint(); save(); }, "bUndo");
 bot("Redo", () => { if (!fut.length) return; hist.push(snap()); S.sel = JSON.parse(fut.pop()); paint(); save(); }, "bRedo");
+// presets: a chord set up on the pads, read from screenshots of the page in use
+const PADPRE = [
+  { n: "Microtones: C 21/20, E 19/15, D\u266d 16/15", view: 3, micro: { 0: "21/20", 4: "19/15", 1: "16/15" } }
+];
+PADPRE.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = p.n; $("#presetSel").appendChild(o); });
+$("#presetSel").onchange = e => { const p = PADPRE[+e.target.value]; if (!p) return; const b0 = snap(); S.sel = blank(); S.micro = Array(12).fill(null); S.man = Array(12).fill(0); S.view = p.view; Object.keys(p.micro).forEach(pc => { S.micro[slotOf(+pc)] = p.micro[pc]; }); commit(b0); paint(); save(); $("#read").textContent = p.n; };
 bot("Clear", () => { const b0 = snap(); S.sel = blank(); S.micro = Array(12).fill(null); S.man = Array(12).fill(0); commit(b0); $("#read").textContent = ""; paint(); save(); }, "bClear");
 bot("Pure tuning", () => { S.pure = !S.pure; paint(); save(); }, "bTune");
 bot("Semitones", () => { S.fifths = !S.fifths; paint(); save(); $("#read").textContent = S.fifths ? "Keys are now fifths: C G D A E B F♯ …" : ""; }, "bFifths");
