@@ -9,7 +9,8 @@ function collect(done){var pend=TOUR.filter(function(x){return !NOTES[x.idx]});i
   hf.srcdoc=PAGES[pg];})();}
 
 /* ---------- the piano roll (editable) ---------- */
-var rpOpen=false,rp=document.getElementById("rp"),RV="one",ZX=1,ZY=1,hover=null,flash=null,HIT=[],BARHIT=[],G={},ED={},UNDO=[],SEL=null,TOOL="pen",SNAP=1,LL=4,RNG={},drag=null,RP=null,RM=null;
+var rpOpen=false,rp=document.getElementById("rp"),RV="one",ZX=1,ZY=1,hover=null,flash=null,HIT=[],BARHIT=[],G={},ED={},UNDO=[],SEL=null,TOOL="pen",SNAP=1,LL=4,RNG={},drag=null,RP=null,RM=null,BPMS={};
+try{var _s=JSON.parse(localStorage.getItem("rexRollEditsV1")||"null");if(_s)Object.keys(_s).forEach(function(k){ED[k]=_s[k]})}catch(e){}
 var PCN=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],BLK=[1,3,6,8,10],BEATS=16;
 function pcOf(m){return((Math.round(m)%12)+12)%12}
 function nn(m){var r=Math.round(m);return PCN[pcOf(r)]+(Math.floor(r/12)-1)}
@@ -32,8 +33,13 @@ function chordAud(ms){ms.slice().sort(function(a,b){return a-b}).forEach(functio
 function eds(idx){if(!NOTES[idx])return null;if(!ED[idx]){var a=[];NOTES[idx].forEach(function(ms,b){ms.forEach(function(m){a.push({m:m,s:b*4,l:4})})});ED[idx]=a}return ED[idx]}
 function barMs(idx,b){var a=eds(idx);if(!a)return null;return a.filter(function(n){return n.s<(b+1)*4-1e-6&&n.s+n.l>b*4+1e-6}).map(function(n){return n.m})}
 function bounds(items){var lo=127,hi=0;items.forEach(function(x){var a=eds(x.idx);if(!a)return;a.forEach(function(n){lo=Math.min(lo,n.m);hi=Math.max(hi,n.m)})});if(lo>hi){lo=55;hi=79}return[Math.floor(lo),Math.ceil(hi)]}
+function sig(a){return JSON.stringify(a.map(function(n){return[n.m,n.s,n.l]}).sort())}
+function origSig(idx){var a=[];(NOTES[idx]||[]).forEach(function(ms,b){ms.forEach(function(m){a.push({m:m,s:b*4,l:4})})});return sig(a)}
+function isEdited(idx){var a=ED[idx];if(!a)return false;if(!NOTES[idx])return true;return sig(a)!==origSig(idx)}
+function save(){try{var o={};Object.keys(ED).forEach(function(k){if(ED[k]&&isEdited(+k))o[k]=ED[k]});localStorage.setItem("rexRollEditsV1",JSON.stringify(o))}catch(e){}}
+function changed(){save();var ed=isEdited(ti);if(ed&&isP&&!RP){try{fr.contentWindow.postMessage({rexTour:true,stop:true},"*")}catch(e){}startEdit(ti)}else if(!ed&&RP){rollStop();if(isP)tour(ti,true)}upd()}
 function pushUndo(){var a=eds(ti);if(!a)return;UNDO.push({idx:ti,a:JSON.stringify(a)});if(UNDO.length>80)UNDO.shift();upd()}
-function upd(){var u=document.getElementById("rund"),d=document.getElementById("rdel");if(u)u.disabled=!UNDO.length;if(d)d.disabled=!(SEL&&SEL.n);var e=document.getElementById("rera");if(e)e.className=TOOL==="erase"?"on":""}
+function upd(){var u=document.getElementById("rund"),d=document.getElementById("rdel");if(u)u.disabled=!UNDO.length;if(d)d.disabled=!(SEL&&SEL.n);var e=document.getElementById("rera");if(e)e.className=TOOL==="erase"?"on":"";var bd=document.getElementById("rbadge");if(bd)bd.textContent=isEdited(ti)?"\u270e edited \u2014 \u25b6 plays your version":"original preset"}
 
 function draw(){
  var wrap=document.getElementById("rw"),one=RV==="one",items=one?[TOUR[Math.max(ti,0)]]:TOUR.slice(),dpr=one?Math.min(window.devicePixelRatio||1,2.5):1;
@@ -45,7 +51,7 @@ function draw(){
  var nbars=items.length*4,GW=nbars*BW,GH=rows*RH,beatW=BW/4;
  G={lo:lo,hi:hi,RH:RH,BW:BW,KW:KW,HH:HH,items:items,one:one};
  document.getElementById("rin").style.setProperty("--kw",KW+"px");document.getElementById("rin").style.setProperty("--hh",HH+"px");
- function setup(c,w,h){c.style.width=w+"px";c.style.height=h+"px";c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);var g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);return g}
+ function setup(c,w,h){var W=Math.round(w*dpr),H=Math.round(h*dpr);if(c.width!==W||c.height!==H){c.width=W;c.height=H;c.style.width=w+"px";c.style.height=h+"px"}var g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return g}
  var gk=setup(document.getElementById("rk"),KW,GH),gh=setup(document.getElementById("rhd"),GW,HH),gc=setup(document.getElementById("rcorner"),KW,HH),gg=setup(document.getElementById("rc"),GW,GH);
  document.getElementById("rc").style.touchAction=one?"none":"auto";document.getElementById("re").style.display=one?"flex":"none";
  var curIdx=ti,m,y,pc,bk;
@@ -90,18 +96,18 @@ function draw(){
  var seg=document.getElementById("rv");seg.children[0].className=one?"on":"";seg.children[1].className=one?"":"on";upd();phPos();}
 function shade(hex,p){var n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;function f(v){return Math.max(0,Math.min(255,Math.round(v*(1+p))))}return"rgb("+f(r)+","+f(g)+","+f(b)+")"}
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-function rollSync(){if(!rpOpen)return;var x=TOUR[ti];if(x&&x.bpm&&!RP)document.getElementById("rbpm").value=x.bpm;draw();var w=document.getElementById("rw");if(RV==="all"){w.scrollLeft=Math.max(0,ti*4*G.BW-40)}else{w.scrollLeft=0;if(eds(ti)){var b=bounds([x]);w.scrollTop=Math.max(0,(G.hi-b[1])*G.RH-30)}}}
+function rollSync(){if(!rpOpen)return;var x=TOUR[ti];if(!RP||RP.idx!==ti)document.getElementById("rbpm").value=bpmFor(ti);draw();var w=document.getElementById("rw");if(RV==="all"){w.scrollLeft=Math.max(0,ti*4*G.BW-40)}else{w.scrollLeft=0;if(eds(ti)){var b=bounds([x]);w.scrollTop=Math.max(0,(G.hi-b[1])*G.RH-30)}}}
 function pt(e,c){var r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function hitAt(p){for(var i=HIT.length-1;i>=0;i--){var h=HIT[i];if(p.x>=h.x&&p.x<=h.x+h.w&&p.y>=h.y&&p.y<=h.y+h.h)return h}return null}
 function setReadout(t){document.getElementById("rr").textContent=t||""}
 function noteInfo(m){return nlabel(m)+" · "+(440*Math.pow(2,(m-69)/12)).toFixed(1)+" Hz"}
 function flashNote(o){flash=o;draw();clearTimeout(flashNote.t);flashNote.t=setTimeout(function(){flash=null;if(rpOpen)draw()},380)}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
-function delNote(n){var a=eds(ti);var k=a.indexOf(n);if(k<0)return;pushUndo();a.splice(k,1);if(SEL&&SEL.n===n)SEL=null;draw()}
+function delNote(n){var a=eds(ti);var k=a.indexOf(n);if(k<0)return;pushUndo();a.splice(k,1);if(SEL&&SEL.n===n)SEL=null;draw();changed()}
 var gridC=document.getElementById("rc");
 function canEdit(){return RV==="one"&&!!eds(ti)}
 function beatOf(p){return p.x/G.BW*4}
-gridC.addEventListener("pointerdown",function(e){if(!canEdit()||e.button>0)return;var p=pt(e,gridC),h=hitAt(p);try{gridC.setPointerCapture(e.pointerId)}catch(x){}
+gridC.addEventListener("pointerdown",function(e){if(RV==="one"&&!eds(ti)){setReadout("still reading this progression’s notes…");collect(function(){if(rpOpen)draw()});return}if(!canEdit()||e.button>0)return;var p=pt(e,gridC),h=hitAt(p);try{gridC.setPointerCapture(e.pointerId)}catch(x){}
  if(TOOL==="erase"){if(h)delNote(h.n);drag={mode:"erase"};return}
  if(h){SEL={idx:h.idx,n:h.n};var edge=p.x>h.x+h.w-10&&h.w>24;pushUndo();drag={mode:edge?"resize":"move",n:h.n,sx:p.x,sy:p.y,s0:h.n.s,m0:h.n.m,l0:h.n.l,moved:false};tone(h.n.m,0,1);setReadout(noteInfo(h.n.m));draw();return}
  var s=clamp(Math.floor(beatOf(p)/SNAP+1e-9)*SNAP,0,BEATS-SNAP),m=G.hi-Math.floor(p.y/G.RH);if(m<G.lo||m>G.hi)return;
@@ -116,7 +122,7 @@ gridC.addEventListener("pointermove",function(e){var p=pt(e,gridC);
  var h=hitAt(p),m=G.hi-Math.floor(p.y/G.RH),nh=h?{m:m,note:h.n}:{m:m};
  if(RV==="one")gridC.style.cursor=TOOL==="erase"?"not-allowed":(h?(p.x>h.x+h.w-10&&h.w>24?"ew-resize":"grab"):"crosshair");
  if(hover&&hover.m===nh.m&&hover.note===nh.note)return;hover=nh;setReadout(h?noteInfo(h.m):nn(m));draw()});
-function endDrag(){if(!drag)return;if(drag.mode==="new")LL=drag.n.l;if((drag.mode==="move"||drag.mode==="resize")&&!drag.moved)UNDO.pop();if(drag.mode==="resize"&&drag.moved)LL=drag.n.l;drag=null;draw()}
+function endDrag(){if(!drag)return;if(drag.mode==="new")LL=drag.n.l;if((drag.mode==="move"||drag.mode==="resize")&&!drag.moved)UNDO.pop();if(drag.mode==="resize"&&drag.moved)LL=drag.n.l;var did=drag.mode==="new"||drag.moved;drag=null;draw();if(did)changed()}
 gridC.addEventListener("pointerup",endDrag);gridC.addEventListener("pointercancel",endDrag);
 gridC.addEventListener("pointerleave",function(){if(drag)return;hover=null;setReadout("");draw()});
 gridC.addEventListener("dblclick",function(e){if(!canEdit())return;var h=hitAt(pt(e,gridC));if(h){delNote(h.n)}});
@@ -131,30 +137,31 @@ document.getElementById("rhd").addEventListener("click",function(e){var p=pt(e,t
 var keysC=document.getElementById("rk");
 keysC.addEventListener("click",function(e){var p=pt(e,keysC),m=G.hi-Math.floor(p.y/G.RH);tone(m,0,1.3);flashNote({m:m,k:1,n:null});setReadout(nn(m)+" · "+(440*Math.pow(2,(m-69)/12)).toFixed(1)+" Hz")});
 /* playing the edited notes with this page's own sound (the plugins can't play edits), with a real playhead */
+function bpmFor(idx){return BPMS[idx]||(TOUR[idx]&&TOUR[idx].bpm)||100}
 function bpmOf(){var v=+document.getElementById("rbpm").value;return v>20&&v<400?v:100}
-function rollStop(){if(!RP)return;clearTimeout(RP.t);cancelAnimationFrame(RP.raf);RP=null;if(RM){try{RM.disconnect()}catch(e){}RM=null}var b=document.getElementById("rpl");if(b)b.textContent="▶ Play edit";phPos()}
-function rollGo(){if(RP){rollStop();return}var a=ra();if(!a||!eds(ti))return;if(isP)stopAll();var idx=ti,spb=60/bpmOf();RP={idx:idx,spb:spb,t0:a.currentTime+.08};
+function rollStop(){if(!RP)return;clearTimeout(RP.t);cancelAnimationFrame(RP.raf);RP=null;if(RM){try{RM.disconnect()}catch(e){}RM=null}phPos()}
+/* plays the EDITED notes in this page's own sound, looping the four bars. The plugin presets are never changed. */
+function startEdit(idx){var a=ra();if(!a||!eds(idx))return;rollStop();document.getElementById("rbpm").value=bpmFor(idx);RP={idx:idx,spb:60/bpmFor(idx),t0:a.currentTime+.08};setP(true);
  (function pass(t0){if(!RP)return;var ed=eds(RP.idx)||[],off=t0-a.currentTime;ed.forEach(function(n){tone(n.m,off+n.s*RP.spb,Math.max(.4,n.l*RP.spb))});var nt=t0+BEATS*RP.spb;RP.t=setTimeout(function(){pass(nt)},Math.max(50,(nt-a.currentTime-.25)*1000))})(RP.t0);
- document.getElementById("rpl").textContent="■ Stop";(function frame(){if(!RP)return;phPos();RP.raf=requestAnimationFrame(frame)})()}
+ (function frame(){if(!RP)return;phPos();RP.raf=requestAnimationFrame(frame)})()}
 function phPos(){var ph=document.getElementById("rph");if(!ph)return;if(!RP||RV!=="one"||RP.idx!==ti||!G.BW){ph.style.display="none";return}var beats=(((RA.currentTime-RP.t0)/RP.spb)%BEATS+BEATS)%BEATS;if(RA.currentTime<RP.t0){ph.style.display="none";return}ph.style.display="block";ph.style.left=beats*G.BW/4+"px";ph.style.height=document.getElementById("rc").style.height}
-document.getElementById("rpl").onclick=rollGo;
-document.getElementById("rbpm").onchange=function(){if(RP){var i=RP.idx;rollStop();rollGo()}};
-function octShift(d){var a=eds(ti);if(!a||!a.length)return;var lo=Math.min.apply(null,a.map(function(n){return n.m})),hi=Math.max.apply(null,a.map(function(n){return n.m}));if(lo+d<12||hi+d>120){setReadout("out of range");return}pushUndo();a.forEach(function(n){n.m+=d});delete RNG[ti];var w=document.getElementById("rw");draw();var b=bounds([TOUR[ti]]);w.scrollTop=Math.max(0,(G.hi-b[1])*G.RH-30);var ms=a.filter(function(n){return n.s<1}).map(function(n){return n.m});chordAud(ms.length?ms:a.slice(0,4).map(function(n){return n.m}));setReadout("octave "+(d>0?"up":"down"))}
+document.getElementById("rbpm").onchange=function(){BPMS[ti]=bpmOf();if(RP){var i=RP.idx;startEdit(i)}};
+function octShift(d){var a=eds(ti);if(!a||!a.length)return;var lo=Math.min.apply(null,a.map(function(n){return n.m})),hi=Math.max.apply(null,a.map(function(n){return n.m}));if(lo+d<12||hi+d>120){setReadout("out of range");return}pushUndo();a.forEach(function(n){n.m+=d});delete RNG[ti];var w=document.getElementById("rw");draw();var b=bounds([TOUR[ti]]);w.scrollTop=Math.max(0,(G.hi-b[1])*G.RH-30);var ms=a.filter(function(n){return n.s<1}).map(function(n){return n.m});chordAud(ms.length?ms:a.slice(0,4).map(function(n){return n.m}));setReadout("octave "+(d>0?"up":"down"));changed()}
 document.getElementById("rou").onclick=function(){octShift(12)};document.getElementById("rod").onclick=function(){octShift(-12)};
 document.getElementById("rund").onclick=undo;
-function undo(){var u=UNDO.pop();if(!u)return;ED[u.idx]=JSON.parse(u.a);SEL=null;draw()}
+function undo(){var u=UNDO.pop();if(!u)return;ED[u.idx]=JSON.parse(u.a);SEL=null;draw();changed()}
 document.getElementById("rdel").onclick=function(){if(SEL&&SEL.n)delNote(SEL.n)};
 document.getElementById("rera").onclick=function(){TOOL=TOOL==="erase"?"pen":"erase";upd()};
-document.getElementById("rrst").onclick=function(){if(!ED[ti])return;pushUndo();ED[ti]=null;SEL=null;draw()};
+document.getElementById("rrst").onclick=function(){if(!ED[ti])return;pushUndo();ED[ti]=null;SEL=null;draw();changed()};
 document.getElementById("rsn").onchange=function(){SNAP=+this.value;draw()};
 document.getElementById("rv").onclick=function(e){var b=e.target.closest("button");if(!b)return;RV=b.dataset.v;ZX=1;ZY=1;SEL=null;rollSync()};
 document.getElementById("rzx").onclick=function(e){var d=e.target.dataset.d;if(!d)return;ZX=clamp(ZX*(d==="+"?1.25:.8),.4,3);draw()};
 document.getElementById("rzy").onclick=function(e){var d=e.target.dataset.d;if(!d)return;ZY=clamp(ZY*(d==="+"?1.25:.8),.5,2.5);draw()};
 document.getElementById("rfit").onclick=function(){ZX=1;ZY=1;rollSync()};
-document.getElementById("rb").onclick=function(){rpOpen=!rpOpen;rp.classList.toggle("open",rpOpen);document.getElementById("rb").classList.toggle("on",rpOpen);if(!rpOpen)rollStop();if(rpOpen){tp.classList.remove("open");if(ti<0)ti=0;rollSync();collect(function(){if(rpOpen)rollSync()})}};
+document.getElementById("rb").onclick=function(){rpOpen=!rpOpen;rp.classList.toggle("open",rpOpen);document.getElementById("rb").classList.toggle("on",rpOpen);if(rpOpen){tp.classList.remove("open");if(ti<0)ti=0;rollSync();collect(function(){if(rpOpen)rollSync()})}};
 addEventListener("resize",function(){if(rpOpen)draw()});
 addEventListener("keydown",function(e){if(!rpOpen||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
  if((e.key==="Delete"||e.key==="Backspace")&&SEL&&SEL.n){e.preventDefault();delNote(SEL.n)}
  else if((e.ctrlKey||e.metaKey)&&e.key==="z"){e.preventDefault();undo()}
  else if(e.key==="ArrowRight"){e.preventDefault();tour(ti+1,isP)}else if(e.key==="ArrowLeft"){e.preventDefault();tour(ti-1,isP)}
- else if(e.key===" "){e.preventDefault();if(RP)rollStop();else if(isP)stopAll();else tour(ti<0?0:ti,true)}});
+ else if(e.key===" "){e.preventDefault();if(isP)stopAll();else tour(ti<0?0:ti,true)}});

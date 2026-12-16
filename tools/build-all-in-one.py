@@ -51,6 +51,16 @@ TOUR = [
 for x in TOUR: x["t"] = x["t"]; 
 nav = open("nav.js").read()
 fit = re.search(r"/\* On a phone.*?\}\)\(\);", nav, re.S).group(0)
+ACS = """<script>(function(){var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var pc=null,bus=null;
+function get(){try{if(parent&&parent.ra){var c=parent.ra();if(c)return c}}catch(x){}return null}
+function rs(){try{if(pc&&pc.state!=="running")pc.resume();if(bus&&pc)bus.connect(pc.destination)}catch(x){}}
+function N(){var c=get();if(!c)return new (Function.prototype.bind.apply(A,[null].concat([].slice.call(arguments))))();
+ if(!bus||pc!==c){pc=c;bus=c.createGain();bus.connect(c.destination);window.__bus=bus}
+ var px=new Proxy(c,{get:function(t,k){if(k==="destination")return bus;var v=t[k];return typeof v==="function"?v.bind(t):v},set:function(t,k,v){t[k]=v;return true}});window.__acs=[px];return px}
+N.prototype=A.prototype;window.AudioContext=N;window.webkitAudioContext=N;
+addEventListener("message",function(e){var d=e.data;if(!d||!d.rexTour)return;if(d.stop){try{if(bus)bus.disconnect()}catch(x){}}else rs()},true);
+addEventListener("pointerdown",function(){try{if(parent.ra)parent.ra()}catch(x){}rs()},true);addEventListener("keydown",rs,true);
+addEventListener("pagehide",function(){try{if(bus)bus.disconnect()}catch(x){}})})();</script>"""
 HIDE = "<style>.top, footer { display:none !important; }</style>"
 LINK = """<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href")||"";var m=h.split("#")[0];if(!m||/^(https?:|mailto:)/.test(m))return;e.preventDefault();parent.postMessage({rexGo:m},"*");},true);</script>"""
 HOOKS = {
@@ -66,6 +76,7 @@ for f, name, desc in PAGES:
     h = open(f).read()
     h, n = re.subn(r'<script[^>]*src="nav\.js"[^>]*></script>', lambda m: "<script>" + fit + "</script>", h)
     h = h.replace("</head>", HIDE + "</head>", 1) if "</head>" in h else HIDE + h
+    h = re.sub(r"<head[^>]*>", lambda m: m.group(0) + ACS, h, count=1) if re.search(r"<head[^>]*>", h) else ACS + h
     h = h.replace("</body>", LINK + "</body>", 1) if "</body>" in h else h + LINK
     if f in HOOKS:
         hook = '<script>addEventListener("message",function(e){var d=e.data;if(!d||!d.rexTour||d.blocks)return;try{if(d.stop){' + STOPS.get(f, '') + 'return;}' + HOOKS[f] + '}catch(x){console.error(x)}});</script>'
@@ -92,7 +103,7 @@ html,body{margin:0;height:100%;background:#0b1117;color:#dbe6ee;font-family:Aria
 #rt small{color:#7a90a3;font-size:11px}#rr{margin-left:auto;font-size:12px;color:#ffe9a8;min-width:90px;text-align:right}
 #rl{display:flex;gap:10px;flex-wrap:wrap;padding:3px 10px;font-size:11px;color:#7a90a3;background:#0d141b;border-bottom:1px solid #1f2e3b}#rl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 #rw{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch}#rin{display:grid;grid-template-columns:var(--kw) auto;grid-template-rows:var(--hh) auto;width:max-content}
-#rin canvas{display:block}#rcw{position:relative}#rph{position:absolute;top:0;width:2px;background:#ffe9a8;box-shadow:0 0 6px #ffe9a8;pointer-events:none;display:none}#re{display:flex;gap:6px;align-items:center;padding:5px 8px;flex-wrap:wrap;background:#0d141b;border-bottom:1px solid #1f2e3b;font-size:12px;color:#9fb3c4}#re button,#re select{background:#14202b;color:#dbe6ee;border:1px solid #2a3b4a;border-radius:7px;padding:5px 9px;font-size:13px}#re button:disabled{opacity:.4}#re button.on{background:#e4e9ec;color:#0b1117}#re input{width:54px;background:#0b1117;color:#dbe6ee;border:1px solid #2a3b4a;border-radius:6px;padding:4px;font-size:13px}#rcorner{position:sticky;top:0;left:0;z-index:3}#rhd{position:sticky;top:0;z-index:2;cursor:pointer}#rk{position:sticky;left:0;z-index:2;cursor:pointer}#rc{cursor:crosshair}
+#rin canvas{display:block}#rcw{position:relative}#rph{position:absolute;top:0;width:2px;background:#ffe9a8;box-shadow:0 0 6px #ffe9a8;pointer-events:none;display:none}#re{display:flex;gap:6px;align-items:center;padding:5px 8px;flex-wrap:wrap;background:#0d141b;border-bottom:1px solid #1f2e3b;font-size:12px;color:#9fb3c4}#re button,#re select{background:#14202b;color:#dbe6ee;border:1px solid #2a3b4a;border-radius:7px;padding:5px 9px;font-size:13px}#rbadge{font-size:12px;color:#ffe9a8;font-weight:700}#re button:disabled{opacity:.4}#re button.on{background:#e4e9ec;color:#0b1117}#re input{width:54px;background:#0b1117;color:#dbe6ee;border:1px solid #2a3b4a;border-radius:6px;padding:4px;font-size:13px}#rcorner{position:sticky;top:0;left:0;z-index:3}#rhd{position:sticky;top:0;z-index:2;cursor:pointer}#rk{position:sticky;left:0;z-index:2;cursor:pointer}#rc{cursor:crosshair}
 #tr{position:fixed;left:0;right:0;bottom:0;height:62px;background:#0d141b;border-top:1px solid #1f2e3b;z-index:6;display:flex;align-items:center;gap:10px;padding:0 10px;box-sizing:border-box}
 #tr button{background:#14202b;color:#dbe6ee;border:1px solid #2a3b4a;border-radius:50%;width:44px;height:44px;font-size:17px;flex:none}#tr #trp{width:52px;height:52px;background:#e4e9ec;color:#0b1117;font-size:20px}
 #trt{min-width:0;font-size:13px;line-height:1.25}#trt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#trt small{color:#7a90a3;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -100,7 +111,7 @@ html,body{margin:0;height:100%;background:#0b1117;color:#dbe6ee;font-family:Aria
 </style></head><body>
 <div id="bar"><small>Rex Audio</small><button id="pv" aria-label="Previous">&#8249;</button><select id="sel" aria-label="Instrument"></select><button id="nx" aria-label="Next">&#8250;</button><button id="tb">Tour</button><button id="rb">Roll</button></div>
 <div id="tp"><div class="tc"><button id="tpv">&#9664; Prev</button><button id="tnx">Next &#9654;</button><label><input type="checkbox" id="auto"> Auto, every <input id="sec" type="number" value="20" min="6" max="120" style="width:52px"> s</label></div><div id="tl"></div></div>
-<div id="rp"><div id="rt"><span class="seg" id="rv"><button data-v="one" class="on">One</button><button data-v="all">All</button></span><span class="seg" id="rzx"><button data-d="-">&#8211;</button><button data-d="+">+</button></span><small>wide</small><span class="seg" id="rzy"><button data-d="-">&#8211;</button><button data-d="+">+</button></span><small>tall</small><button id="rfit">Fit</button><span id="rr"></span></div><div id="re"><button id="rpl">&#9654; Play edit</button><label>BPM <input id="rbpm" type="number" value="100" min="30" max="300"></label><button id="rou" title="Whole progression up an octave">Oct &#9650;</button><button id="rod" title="Whole progression down an octave">Oct &#9660;</button><button id="rund">Undo</button><button id="rdel">Delete</button><button id="rera">Eraser</button><button id="rrst">Reset</button><select id="rsn"><option value="1">Snap: beat</option><option value="0.5">Snap: 1/2</option><option value="0.25">Snap: 1/4</option></select></div><div id="rl"></div><div id="rw"><div id="rin"><canvas id="rcorner"></canvas><canvas id="rhd"></canvas><canvas id="rk"></canvas><div id="rcw"><canvas id="rc"></canvas><div id="rph"></div></div></div></div></div>
+<div id="rp"><div id="rt"><span class="seg" id="rv"><button data-v="one" class="on">One</button><button data-v="all">All</button></span><span class="seg" id="rzx"><button data-d="-">&#8211;</button><button data-d="+">+</button></span><small>wide</small><span class="seg" id="rzy"><button data-d="-">&#8211;</button><button data-d="+">+</button></span><small>tall</small><button id="rfit">Fit</button><span id="rr"></span></div><div id="re"><span id="rbadge"></span><label>BPM <input id="rbpm" type="number" value="100" min="30" max="300"></label><button id="rou" title="Whole progression up an octave">Oct &#9650;</button><button id="rod" title="Whole progression down an octave">Oct &#9660;</button><button id="rund">Undo</button><button id="rdel">Delete</button><button id="rera">Eraser</button><button id="rrst" title="Back to the original preset">Reset</button><select id="rsn"><option value="1">Snap: beat</option><option value="0.5">Snap: 1/2</option><option value="0.25">Snap: 1/4</option></select></div><div id="rl"></div><div id="rw"><div id="rin"><canvas id="rcorner"></canvas><canvas id="rhd"></canvas><canvas id="rk"></canvas><div id="rcw"><canvas id="rc"></canvas><div id="rph"></div></div></div></div></div>
 <iframe id="f" title="Instrument" allow="autoplay; midi"></iframe>
 <div id="tr"><button id="trv" aria-label="Previous progression">&#9664;</button><button id="trp" aria-label="Play or stop">&#9654;</button><button id="trn" aria-label="Next progression">&#9654;&#8739;</button><div id="trt"></div></div>
 <script type="application/json" id="pages">""" + data + """</script>
@@ -119,11 +130,11 @@ TOUR.forEach(function(x,i){var d=document.createElement("div");d.className="it";
 function setP(v){isP=v;trp.innerHTML=v?"&#9632;":"&#9654;";}
 function post(x,play){fr.contentWindow.postMessage(Object.assign({rexTour:true,play:play,idx:x.idx},x.blocks?{blocks:x.blocks,bpm:x.bpm}:{name:x.name}),"*");}
 function stopAll(){if(typeof rollStop==="function")rollStop();try{fr.contentWindow.postMessage({rexTour:true,stop:true},"*")}catch(e){}setP(false);clearTimeout(tmr);}
-function tour(i,play){if(play===undefined)play=true;if(typeof rollStop==="function")rollStop();ti=(i+TOUR.length)%TOUR.length;var x=TOUR[ti];[].forEach.call(tl.children,function(c,k){c.classList.toggle("on",k===ti)});
- trt.innerHTML="<b>"+(ti+1)+"/"+TOUR.length+" \\u00b7 "+x.t+"</b><small>"+(NAME[x.page]||"")+" \\u00b7 "+x.s+" \\u00b7 "+x.st+"</small>";
+var TK=0;function tour(i,play){if(play===undefined)play=true;try{if(play)ra()}catch(e){}rollStop();var tok=++TK;ti=(i+TOUR.length)%TOUR.length;var x=TOUR[ti];[].forEach.call(tl.children,function(c,k){c.classList.toggle("on",k===ti)});
+ trt.innerHTML="<b>"+(ti+1)+"/"+TOUR.length+" \\u00b7 "+x.t+"</b><small>"+(NAME[x.page]||"")+" \\u00b7 "+x.s+" \\u00b7 "+x.st+(isEdited(ti)?" \\u00b7 EDITED":"")+"</small>";
  var k=META.findIndex(function(m){return m[0]===x.page});
  var ready=(k===cur&&fr.dataset.ready==="1");
- var run=function(){post(x,play)};
+ var ed=!!(play&&isEdited(ti)),run=function(){if(tok!==TK)return;if(ed){try{fr.contentWindow.postMessage({rexTour:true,stop:true},"*")}catch(e){}post(x,false)}else post(x,play)};if(ed)startEdit(ti);
  if(ready)run();else{fr.onload=function(){fr.onload=null;setTimeout(run,500)};go(k);}
  setP(play);clearTimeout(tmr);if(play&&document.getElementById("auto").checked)tmr=setTimeout(function(){tour(ti+1,true)},(+document.getElementById("sec").value||20)*1000);
  if(rpOpen)rollSync();}
